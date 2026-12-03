@@ -374,4 +374,12 @@ public class ReservationService {
         toggleMakeStatus(reservation.getId());
         return reservation.getId();
     }
+
+
+    @Transactional
+    public void createPhotoReservations(List<Reservation> reservations) {
+        for (Reservation reservation : reservations) {
+            create(reservation);
+        }
+    }
 }

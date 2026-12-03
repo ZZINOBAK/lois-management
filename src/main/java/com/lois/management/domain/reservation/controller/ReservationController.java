@@ -14,6 +14,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -557,4 +558,19 @@ public class ReservationController {
         return cakeSize + ":" + cakeId;
     }
 
+    @GetMapping("/photo")
+    public String photoReservationPage(Model model) {
+        model.addAttribute("cakes", cakeService.findAllIdFlavor());
+        return "cake/reservation/photo-reservation";
+    }
+
+    @PostMapping("/photo/save")
+    @ResponseBody
+    public ResponseEntity<String> savePhotoReservations(@RequestBody List<Reservation> reservations) {
+
+        System.out.println("예약 건수: " + reservations.size());
+        reservationService.createPhotoReservations(reservations);
+
+        return ResponseEntity.ok(reservations.size() + "건 저장 완료");
+    }
 }
