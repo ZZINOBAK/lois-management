@@ -8,7 +8,6 @@
         <link rel="stylesheet" th:href="@{/css/common-dashboard.css}">
         <link rel="stylesheet" th:href="@{/css/cake/photo-reservation.css}">
 
-        <script th:src="@{/js/cake/reservation/photo-reservation-sample.js}" defer></script>
         <script th:src="@{/js/cake/reservation/photo-reservation.js}" defer></script>
         <script th:inline="javascript">
             window.cakeOptions = /*[[${cakes}]]*/[];
@@ -31,10 +30,6 @@
 
                     <button type="button" id="analyze-button" class="photo-btn" disabled>
                         사진 분석하기
-                    </button>
-
-                    <button type="button" id="sample-button" class="photo-btn photo-btn--ghost">
-                        테스트 데이터 불러오기 (API 호출 없음)
                     </button>
                 </div>
 

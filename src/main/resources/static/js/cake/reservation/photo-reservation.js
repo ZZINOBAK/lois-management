@@ -1,6 +1,6 @@
 let currentReservations = [];
 
-// 분석한 원본 사진 (행별 사진 조각을 자를 때 사용). 샘플 데이터는 사진이 없어 null
+// 분석한 원본 사진 (행별 사진 조각을 자를 때 사용). 불러오지 못하면 null
 let sourceImage = null;
 let sourceImageUrl = null;
 
@@ -410,17 +410,6 @@ document.addEventListener('DOMContentLoaded', () => {
         } finally {
             analyzeButton.disabled = false;
         }
-    });
-
-    document.getElementById('sample-button').addEventListener('click', () => {
-        const data = { reservations: sampleReservations };
-
-        // 샘플은 사진이 없어 사진 조각을 표시하지 않음
-        setSourceImage(null);
-
-        status.textContent = `${data.reservations.length}건의 예약을 불러왔습니다. (테스트 데이터)`;
-
-        renderReservations(data.reservations);
     });
 
     document.getElementById('validate-button').addEventListener('click', () => {
