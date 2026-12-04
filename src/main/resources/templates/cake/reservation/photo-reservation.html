@@ -6,6 +6,7 @@
     <th:block th:fragment="pageResources">
         <link rel="stylesheet" th:href="@{/css/index.css}">
         <link rel="stylesheet" th:href="@{/css/common-dashboard.css}">
+        <link rel="stylesheet" th:href="@{/css/cake/photo-reservation.css}">
 
         <script th:src="@{/js/cake/reservation/photo-reservation-sample.js}" defer></script>
         <script th:src="@{/js/cake/reservation/photo-reservation.js}" defer></script>
@@ -16,46 +17,41 @@
 </head>
 
 <body>
-    <div class="wrap">
+    <div class="wrap photo-reservation-page">
         <!-- 공통 헤더 -->
         <header th:replace="~{fragments/header :: header}"></header>
 
         <!-- 이 페이지 내용 -->
         <main>
-            <section class="content">
+            <section class="content photo-reservation">
                 <h2 class="section-title">사진으로 예약하기</h2>
 
-                <input type="file" id="reservation-image" accept="image/*">
+                <div class="photo-upload">
+                    <input type="file" id="reservation-image" accept="image/*">
 
-                <button type="button" id="analyze-button" disabled>
-                    사진 분석하기
-                </button>
+                    <button type="button" id="analyze-button" class="photo-btn" disabled>
+                        사진 분석하기
+                    </button>
 
-                <p id="analysis-status"></p>
-
-                <button type="button" id="sample-button">
-                    테스트 데이터 불러오기 (API 호출 없음)
-                </button>
-
-                <div>
-                    <label for="reservation-year">예약 연도</label>
-                    <input type="number" id="reservation-year" min="2025" max="2100">
-
-                    <label for="reservation-month">예약 월</label>
-                    <select id="reservation-month">
-                        <option value="">월 선택</option>
-                    </select>
+                    <button type="button" id="sample-button" class="photo-btn photo-btn--ghost">
+                        테스트 데이터 불러오기 (API 호출 없음)
+                    </button>
                 </div>
-                <div id="analysis-result"></div>
 
-                <button type="button" id="validate-button">
-                    예약 정보 검증
-                </button>
-                <p id="validation-status"></p>
+                <p id="analysis-status" class="photo-status"></p>
 
-                <button type="button" id="save-button" disabled>
-                    선택한 예약 저장
-                </button>
+                <div id="analysis-result" class="photo-result"></div>
+
+                <div class="photo-actions">
+                    <button type="button" id="validate-button" class="photo-btn photo-btn--ghost">
+                        예약 정보 검증
+                    </button>
+
+                    <button type="button" id="save-button" class="photo-btn" disabled>
+                        선택한 예약 저장
+                    </button>
+                </div>
+                <p id="validation-status" class="validation-status"></p>
             </section>
         </main>
 

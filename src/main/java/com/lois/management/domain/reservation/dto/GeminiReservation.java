@@ -2,6 +2,8 @@ package com.lois.management.domain.reservation.dto;
 
 import lombok.Data;
 
+import java.util.List;
+
 //@Data == @Getter, @Setter, @RequiredArgsConstructor, @ToString, @EqualsAndHashCode
 @Data
 public class GeminiReservation {
@@ -15,4 +17,6 @@ public class GeminiReservation {
     private String contact;
     private String note;
     private Boolean isPaid;
+    // 사진 속 예약 위치 [ymin, xmin, ymax, xmax], 사진 전체를 0~1000으로 본 비율. 화면에서 사진 조각을 자를 때 사용
+    private List<Integer> box;
 }

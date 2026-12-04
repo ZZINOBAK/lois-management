@@ -1,194 +1,341 @@
 let currentReservations = [];
 
-function normalizeReservationTime(value) {
-    if (!value) return '';
+// 분석한 원본 사진 (행별 사진 조각을 자를 때 사용). 샘플 데이터는 사진이 없어 null
+let sourceImage = null;
+let sourceImageUrl = null;
 
-    const original = String(value).trim();
+// 사진 조각 여백 (0~1000 비율 기준), 그릴 때 최대 해상도(px). 표시 크기는 CSS가 칸 너비에 맞춤
+const CROP_PADDING = 20;
+const CROP_MAX_WIDTH = 1000;
 
-    // 범위가 있으면 시작 시간만 추출
-    const time = original.split(/[~～〜\-]/)[0].trim();
+function currentMonth() {
+    return new Date().getMonth() + 1;
+}
 
-    // 2시, 2시 30분, 2:30, 14:30 처리
-    const match = time.match(/^(\d{1,2})(?:시|:)(?:\s*(\d{1,2})\s*분?)?$/);
+// 예약은 과거일 수 없으므로 이번 달 이상이면 올해, 작으면 내년
+function yearOf(month) {
+    const today = new Date();
+    return month >= today.getMonth() + 1
+        ? today.getFullYear()
+        : today.getFullYear() + 1;
+}
 
-    if (!match) return original;
+// 이번 달이 아닌 행은 사람이 꼭 확인하도록 강조
+function updateMonthHighlight(tr, month) {
+    tr.classList.toggle('next-month', month != null && month !== currentMonth());
+}
 
-    let hour = Number(match[1]);
-    const minute = Number(match[2] ?? 0);
+function loadImage(file) {
+    return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => resolve({ img, url });
+        img.onerror = () => {
+            URL.revokeObjectURL(url);
+            reject(new Error('사진을 불러올 수 없습니다.'));
+        };
+        img.src = url;
+    });
+}
 
-    if (minute > 59) return original;
+function setSourceImage(loaded) {
+    if (sourceImageUrl) {
+        URL.revokeObjectURL(sourceImageUrl);
+    }
+    sourceImage = loaded?.img ?? null;
+    sourceImageUrl = loaded?.url ?? null;
+}
 
-    // 영업시간 10:00~21:00 기준
-    if (hour >= 1 && hour <= 9) {
-        hour += 12;
+function createCell(child, className) {
+    const td = document.createElement('td');
+    if (className) {
+        td.className = className;
+    }
+    if (child instanceof Node) {
+        td.appendChild(child);
+    } else {
+        td.textContent = child ?? '';
+    }
+    return td;
+}
+
+// 일반 입력칸: 수정한 값을 데이터에도 반영
+// className: 열 너비용, required: 비어 있으면 CSS로 강조 (placeholder가 있어야 :placeholder-shown 동작)
+function createInputCell(reservation, field, type, className, required = false) {
+    const input = document.createElement('input');
+    input.type = type;
+    input.className = required ? `${className} required` : className;
+    input.placeholder = ' ';
+    input.value = reservation[field] ?? '';
+
+    input.addEventListener('input', () => {
+        reservation[field] =
+            input.value === ''
+                ? null
+                : (type === 'number' ? Number(input.value) : input.value);
+    });
+
+    return createCell(input);
+}
+
+function createMonthCell(reservation, tr) {
+    const select = document.createElement('select');
+    select.className = 'field-month required';
+
+    const defaultOption = document.createElement('option');
+    defaultOption.value = '';
+    defaultOption.textContent = '월 선택';
+    select.appendChild(defaultOption);
+
+    for (let month = 1; month <= 12; month++) {
+        const option = document.createElement('option');
+        option.value = String(month);
+        option.textContent = `${month}월`;
+        select.appendChild(option);
     }
 
-    if (hour < 10 || hour > 21) return original;
+    select.value = reservation.month ? String(reservation.month) : '';
 
-    return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+    select.addEventListener('change', () => {
+        reservation.month = select.value ? Number(select.value) : null;
+        updateMonthHighlight(tr, reservation.month);
+    });
+
+    return createCell(select);
+}
+
+// 실제 DB 케이크 목록으로 선택지 생성, 서버가 매칭한 cakeId가 있으면 자동 선택
+function createCakeCell(reservation) {
+    const select = document.createElement('select');
+    select.className = 'field-cake required';
+
+    const defaultOption = document.createElement('option');
+    defaultOption.value = '';
+    defaultOption.textContent = '케이크 선택';
+    select.appendChild(defaultOption);
+
+    window.cakeOptions.forEach(cake => {
+        const option = document.createElement('option');
+        option.value = cake.id;
+        option.textContent = cake.flavor;
+        select.appendChild(option);
+    });
+
+    if (reservation.cakeId) {
+        select.value = String(reservation.cakeId);
+    }
+
+    select.addEventListener('change', () => {
+        reservation.cakeId = select.value ? Number(select.value) : null;
+    });
+
+    return createCell(select);
+}
+
+// 숫자 값 드롭다운 (일, 호수). 목록에 없는 서버 값은 지우지 않고 선택지에 추가
+function createNumberSelectCell(reservation, field, values, unit, placeholder, className) {
+    const select = document.createElement('select');
+    select.className = `${className} required`;
+
+    const defaultOption = document.createElement('option');
+    defaultOption.value = '';
+    defaultOption.textContent = placeholder;
+    select.appendChild(defaultOption);
+
+    const current = reservation[field];
+    const options = [...values];
+    if (Number.isInteger(current) && !options.includes(current)) {
+        options.push(current);
+        options.sort((a, b) => a - b);
+    }
+
+    options.forEach(value => {
+        const option = document.createElement('option');
+        option.value = String(value);
+        option.textContent = `${value}${unit}`;
+        select.appendChild(option);
+    });
+
+    select.value = current == null ? '' : String(current);
+
+    select.addEventListener('change', () => {
+        reservation[field] = select.value ? Number(select.value) : null;
+    });
+
+    return createCell(select);
+}
+
+const DAY_VALUES = Array.from({ length: 31 }, (_, i) => i + 1);
+// 판매 사이즈는 1호·2호 (다른 예약 화면과 동일)
+const CAKE_SIZE_VALUES = [1, 2];
+
+// 예약 가능 시간(09:30~21:00)을 30분 단위로 선택
+function timeOptions() {
+    const times = [];
+    for (let minutes = 9 * 60 + 30; minutes <= 21 * 60; minutes += 30) {
+        const hour = String(Math.floor(minutes / 60)).padStart(2, '0');
+        const minute = String(minutes % 60).padStart(2, '0');
+        times.push(`${hour}:${minute}`);
+    }
+    return times;
+}
+
+function createTimeCell(reservation) {
+    const select = document.createElement('select');
+    select.className = 'field-time required';
+
+    const defaultOption = document.createElement('option');
+    defaultOption.value = '';
+    defaultOption.textContent = '시간 선택';
+    select.appendChild(defaultOption);
+
+    const times = timeOptions();
+
+    // 서버가 준 시간이 30분 단위가 아니면(예: 14:15) 지우지 않고 선택지에 추가
+    if (reservation.resTime && !times.includes(reservation.resTime)) {
+        times.push(reservation.resTime);
+        times.sort();
+    }
+
+    times.forEach(time => {
+        const option = document.createElement('option');
+        option.value = time;
+        option.textContent = time;
+        select.appendChild(option);
+    });
+
+    select.value = reservation.resTime ?? '';
+
+    select.addEventListener('change', () => {
+        reservation.resTime = select.value || null;
+    });
+
+    return createCell(select);
+}
+
+function createPaidCell(reservation) {
+    const select = document.createElement('select');
+    select.className = 'field-paid required';
+
+    [
+        ['', '미확인'],
+        ['true', '결제'],
+        ['false', '미결제']
+    ].forEach(([value, label]) => {
+        const option = document.createElement('option');
+        option.value = value;
+        option.textContent = label;
+        select.appendChild(option);
+    });
+
+    select.value = reservation.isPaid == null ? '' : String(reservation.isPaid);
+
+    select.addEventListener('change', () => {
+        reservation.isPaid = select.value === ''
+            ? null
+            : select.value === 'true';
+    });
+
+    return createCell(select);
+}
+
+// box [ymin, xmin, ymax, xmax] (0~1000 비율)로 원본 사진에서 해당 예약 부분만 잘라 표시
+function createNoPhotoCell() {
+    const span = document.createElement('span');
+    span.className = 'no-photo';
+    span.textContent = '위치 없음';
+    return createCell(span, 'col-photo');
+}
+
+function createPhotoCell(box) {
+    if (!sourceImage || !Array.isArray(box) || box.length !== 4) {
+        return createNoPhotoCell();
+    }
+
+    const clamp = value => Math.min(1000, Math.max(0, Number(value)));
+    const [ymin, xmin, ymax, xmax] = box;
+
+    const top = clamp(ymin - CROP_PADDING);
+    const left = clamp(xmin - CROP_PADDING);
+    const bottom = clamp(ymax + CROP_PADDING);
+    const right = clamp(xmax + CROP_PADDING);
+
+    const width = sourceImage.naturalWidth;
+    const height = sourceImage.naturalHeight;
+
+    const sx = left / 1000 * width;
+    const sy = top / 1000 * height;
+    const sw = (right - left) / 1000 * width;
+    const sh = (bottom - top) / 1000 * height;
+
+    if (!(sw > 0 && sh > 0)) {
+        return createNoPhotoCell();
+    }
+
+    const canvas = document.createElement('canvas');
+    // 원본 해상도로 그려야 크게 표시해도 글씨가 흐려지지 않음
+    canvas.width = Math.round(Math.min(sw, CROP_MAX_WIDTH));
+    canvas.height = Math.round(canvas.width * sh / sw);
+    canvas.getContext('2d').drawImage(sourceImage, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+
+    return createCell(canvas, 'col-photo');
 }
 
 function renderReservations(reservations) {
-    currentReservations = reservations.map(reservation => {
-
-            const originalTime = reservation.resTime ?? '';
-            const hasRange = /[~～〜-]/.test(originalTime);
-
-            return {
-                ...reservation,
-                resTime: normalizeReservationTime(originalTime),
-                cakeSize: reservation.cakeSize ?? 2,
-                contact: reservation.contact?.trim() || '0000-0000',
-                isPaid: reservation.isPaid ?? false,
-                note: hasRange
-                    ? [reservation.note, `예약시간: ${originalTime}`]
-                        .filter(Boolean)
-                        .join(', ')
-                    : reservation.note
-            };
-        });
-
-        reservations = currentReservations;
+    // 시간 변환·사이즈 기본값·월 결정은 서버에서 처리됨
+    currentReservations = reservations.map(reservation => ({
+        ...reservation,
+        cakeId: reservation.cakeId ?? null,
+        contact: reservation.contact?.trim() || '0000-0000',
+        isPaid: reservation.isPaid ?? false,
+        // 기본적으로 모든 예약을 저장 대상으로 선택
+        selected: true
+    }));
 
     const container = document.getElementById('analysis-result');
     container.replaceChildren();
 
     const table = document.createElement('table');
+    table.className = 'photo-table';
+    const thead = document.createElement('thead');
     const tbody = document.createElement('tbody');
 
-    const columns = [
-        ['day', '일'],
-        ['resTime', '시간'],
-        ['cakeSize', '호수'],
-        ['contact', '연락처'],
-        ['note', '메모']
-    ];
-
     const header = document.createElement('tr');
+    ['선택', '연번', '월', '일', '시간', '케이크', '호수', '연락처', '결제', '사진', '메모']
+        .forEach(label => {
+            const th = document.createElement('th');
+            th.textContent = label;
+            header.appendChild(th);
+        });
+    thead.appendChild(header);
+    table.appendChild(thead);
 
-    const selectHeader = document.createElement('th');
-    selectHeader.textContent = '선택';
-    header.appendChild(selectHeader);
-
-    columns.forEach(([, label]) => {
-        const th = document.createElement('th');
-        th.textContent = label;
-        header.appendChild(th);
-    });
-
-    const cakeHeader = document.createElement('th');
-    cakeHeader.textContent = '케이크';
-    header.appendChild(cakeHeader);
-
-    const paidHeader = document.createElement('th');
-    paidHeader.textContent = '결제';
-    header.appendChild(paidHeader);
-
-    table.appendChild(header);
-
-    reservations.forEach((reservation) => {
-
+    currentReservations.forEach((reservation, index) => {
         const tr = document.createElement('tr');
 
-        // 기본적으로 모든 예약을 저장 대상으로 선택
-        reservation.selected = true;
-
-        const selectCell = document.createElement('td');
         const checkbox = document.createElement('input');
-
         checkbox.type = 'checkbox';
         checkbox.checked = true;
-
         checkbox.addEventListener('change', () => {
             reservation.selected = checkbox.checked;
         });
 
-        selectCell.appendChild(checkbox);
-        tr.appendChild(selectCell);
+        tr.appendChild(createCell(checkbox));
+        tr.appendChild(createCell(String(index + 1), 'col-no'));
+        tr.appendChild(createMonthCell(reservation, tr));
+        tr.appendChild(createNumberSelectCell(reservation, 'day', DAY_VALUES, '일', '일 선택', 'field-day'));
+        tr.appendChild(createTimeCell(reservation));
+        tr.appendChild(createCakeCell(reservation));
+        tr.appendChild(createNumberSelectCell(reservation, 'cakeSize', CAKE_SIZE_VALUES, '호', '호수 선택', 'field-size'));
+        tr.appendChild(createInputCell(reservation, 'contact', 'text', 'field-contact', true));
+        tr.appendChild(createPaidCell(reservation));
+        tr.appendChild(createPhotoCell(reservation.box));
 
-        columns.forEach(([field]) => {
-            const td = document.createElement('td');
-            const input = document.createElement('input');
+        const noteCell = createInputCell(reservation, 'note', 'text', 'field-note');
+        noteCell.classList.add('col-note');
+        tr.appendChild(noteCell);
 
-            input.type = field === 'day' || field === 'cakeSize'
-                ? 'number'
-                : 'text';
-
-            input.value = reservation[field] ?? '';
-
-            // 수정한 값을 데이터에도 반영
-            input.addEventListener('input', () => {
-                reservation[field] =
-                    input.value === ''
-                        ? null
-                        : (input.type === 'number'
-                            ? Number(input.value)
-                            : input.value);
-            });
-
-            td.appendChild(input);
-            tr.appendChild(td);
-        });
-
-        // 실제 DB 케이크 목록으로 선택지 생성
-        const cakeCell = document.createElement('td');
-        const cakeSelect = document.createElement('select');
-
-        const defaultOption = document.createElement('option');
-        defaultOption.value = '';
-        defaultOption.textContent = '케이크 선택';
-        cakeSelect.appendChild(defaultOption);
-
-        window.cakeOptions.forEach(cake => {
-            const option = document.createElement('option');
-            option.value = cake.id;
-            option.textContent = cake.flavor;
-            cakeSelect.appendChild(option);
-        });
-
-        // 서버가 매칭한 cakeId가 있으면 자동 선택, 없으면 미선택
-        reservation.cakeId = reservation.cakeId ?? null;
-
-        if (reservation.cakeId) {
-            cakeSelect.value = String(reservation.cakeId);
-        }
-
-        // 사용자가 변경하면 실제 cakeId 갱신
-        cakeSelect.addEventListener('change', () => {
-            reservation.cakeId = cakeSelect.value
-                ? Number(cakeSelect.value)
-                : null;
-        });
-
-        cakeCell.appendChild(cakeSelect);
-        tr.appendChild(cakeCell);
-
-        const paidCell = document.createElement('td');
-        const paidSelect = document.createElement('select');
-
-        [
-            ['', '미확인'],
-            ['true', '결제'],
-            ['false', '미결제']
-        ].forEach(([value, label]) => {
-            const option = document.createElement('option');
-            option.value = value;
-            option.textContent = label;
-            paidSelect.appendChild(option);
-        });
-
-        paidSelect.value = reservation.isPaid == null
-            ? ''
-            : String(reservation.isPaid);
-
-        paidSelect.addEventListener('change', () => {
-            reservation.isPaid = paidSelect.value === ''
-                ? null
-                : paidSelect.value === 'true';
-        });
-
-        paidCell.appendChild(paidSelect);
-        tr.appendChild(paidCell);
+        updateMonthHighlight(tr, reservation.month);
         tbody.appendChild(tr);
     });
 
@@ -228,6 +375,9 @@ document.addEventListener('DOMContentLoaded', () => {
         analyzeButton.disabled = true;
         status.textContent = '사진 분석 중...';
 
+        // 사진 조각용 원본은 분석과 동시에 불러옴. 못 불러와도 분석 결과는 표시
+        const imagePromise = loadImage(image).catch(() => null);
+
         try {
             const csrfToken = document.querySelector('meta[name="_csrf"]')?.content;
             const csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.content;
@@ -249,9 +399,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const data = await response.json();
 
+            setSourceImage(await imagePromise);
+
             status.textContent = `${data.reservations.length}건의 예약을 추출했습니다.`;
 
-            // 추출 결과를 임시로 JSON 형태로 표시
             renderReservations(data.reservations);
 
         } catch (error) {
@@ -264,56 +415,37 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('sample-button').addEventListener('click', () => {
         const data = { reservations: sampleReservations };
 
+        // 샘플은 사진이 없어 사진 조각을 표시하지 않음
+        setSourceImage(null);
+
         status.textContent = `${data.reservations.length}건의 예약을 불러왔습니다. (테스트 데이터)`;
 
         renderReservations(data.reservations);
     });
 
-    const yearInput = document.getElementById('reservation-year');
-    const monthSelect = document.getElementById('reservation-month');
-
-    const today = new Date();
-
-    // 현재 연도를 기본값으로 설정
-    yearInput.value = today.getFullYear();
-
-    // 1월부터 12월까지 생성
-    for (let month = 1; month <= 12; month++) {
-        const option = document.createElement('option');
-        option.value = month;
-        option.textContent = `${month}월`;
-        monthSelect.appendChild(option);
-    }
-
-    // 현재 월을 기본값으로 설정
-    monthSelect.value = today.getMonth() + 1;
-
     document.getElementById('validate-button').addEventListener('click', () => {
-        const year = Number(document.getElementById('reservation-year').value);
-        const month = Number(document.getElementById('reservation-month').value);
-
         const selected = currentReservations.filter(r => r.selected);
 
         saveButton.disabled = true;
 
         const errors = [];
 
-        if (!Number.isInteger(year) || year < 1 || year > 9999 ||
-            !Number.isInteger(month) || month < 1 || month > 12) {
-            errors.push('예약 연도와 월을 확인하세요.');
-        }
-
         if (selected.length === 0) {
             errors.push('저장할 예약을 선택하세요.');
         }
 
-        selected.forEach((r, index) => {
+        selected.forEach(r => {
             const row = currentReservations.indexOf(r) + 1;
+            const hasMonth = Number.isInteger(r.month) && r.month >= 1 && r.month <= 12;
+
+            if (!hasMonth) {
+                errors.push(`${row}번: 월을 선택하세요.`);
+            }
 
             if (!Number.isInteger(r.day) || r.day < 1 || r.day > 31) {
                 errors.push(`${row}번: 날짜를 확인하세요.`);
-            } else if (errors.length === 0 || (year >= 1 && year <= 9999 && month >= 1 && month <= 12)) {
-                const maxDay = new Date(year, month, 0).getDate();
+            } else if (hasMonth) {
+                const maxDay = new Date(yearOf(r.month), r.month, 0).getDate();
                 if (r.day > maxDay) {
                     errors.push(`${row}번: 존재하지 않는 날짜입니다.`);
                 }
@@ -346,20 +478,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 ? `${selected.length}건 검증 완료. 저장 가능합니다.`
                 : errors.join('\n');
 
-
         // 모든 검증을 통과한 경우에만 저장 버튼 활성화
         saveButton.disabled = errors.length !== 0;
     });
 
 
     saveButton.addEventListener('click', async () => {
-        const year = Number(document.getElementById('reservation-year').value);
-        const month = Number(document.getElementById('reservation-month').value);
-
         const reservations = currentReservations
             .filter(r => r.selected)
             .map(r => ({
-                resDate: `${year}-${String(month).padStart(2, '0')}-${String(r.day).padStart(2, '0')}`,
+                resDate: `${yearOf(r.month)}-${String(r.month).padStart(2, '0')}-${String(r.day).padStart(2, '0')}`,
                 resTime: r.resTime,
                 cakeId: r.cakeId,
                 cakeSize: r.cakeSize,
@@ -406,6 +534,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
 
+    // 결과를 수정하면 다시 검증해야 저장 가능
     document.getElementById('analysis-result').addEventListener('input', () => {
         saveButton.disabled = true;
     });
@@ -413,14 +542,4 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('analysis-result').addEventListener('change', () => {
         saveButton.disabled = true;
     });
-
-    document.getElementById('reservation-year').addEventListener('input', () => {
-        saveButton.disabled = true;
-    });
-
-    document.getElementById('reservation-month').addEventListener('change', () => {
-        saveButton.disabled = true;
-    });
 });
-
-
