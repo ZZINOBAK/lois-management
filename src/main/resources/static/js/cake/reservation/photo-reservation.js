@@ -583,6 +583,8 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             alert(await response.text());
+            // 저장 완료 후 예약 페이지로 이동
+            location.href = '/reservations';
 
         } catch (error) {
             alert(`전송 실패: ${error.message}`);
