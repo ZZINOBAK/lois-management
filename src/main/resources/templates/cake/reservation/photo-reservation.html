@@ -11,6 +11,7 @@
         <script th:src="@{/js/cake/reservation/photo-reservation.js}" defer></script>
         <script th:inline="javascript">
             window.cakeOptions = /*[[${cakes}]]*/[];
+            window.defaultCakeSize = /*[[${defaultCakeSize}]]*/2;
         </script>
     </th:block>
 </head>
@@ -38,6 +39,10 @@
                 <div id="analysis-result" class="photo-result"></div>
 
                 <div class="photo-actions">
+                    <button type="button" id="add-row-button" class="photo-btn photo-btn--ghost" disabled>
+                        행 추가
+                    </button>
+
                     <button type="button" id="validate-button" class="photo-btn photo-btn--ghost">
                         예약 정보 검증
                     </button>

@@ -29,7 +29,8 @@ import java.util.regex.Pattern;
 @Service
 public class GeminiService {
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
-    private static final int DEFAULT_CAKE_SIZE = 2;
+    // 사진 예약 화면의 행 추가 기본값으로도 쓰여 공개 (final이라 변경 불가)
+    public static final int DEFAULT_CAKE_SIZE = 2;
 
     // 예약 가능 시간: 오전 9시 30분 ~ 저녁 9시
     private static final LocalTime OPEN_TIME = LocalTime.of(9, 30);

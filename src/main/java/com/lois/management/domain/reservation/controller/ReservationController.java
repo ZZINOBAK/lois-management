@@ -9,6 +9,7 @@ import com.lois.management.domain.cake.service.CakeService;
 import com.lois.management.domain.reservation.Reservation;
 import com.lois.management.domain.reservation.dto.ProductionStatus;
 import com.lois.management.domain.reservation.dto.ReservationPageReq;
+import com.lois.management.domain.reservation.service.GeminiService;
 import com.lois.management.domain.reservation.service.ReservationService;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -561,6 +562,8 @@ public class ReservationController {
     @GetMapping("/photo")
     public String photoReservationPage(Model model) {
         model.addAttribute("cakes", cakeService.findAllIdFlavor());
+        // 행 추가 시 호수 기본값
+        model.addAttribute("defaultCakeSize", GeminiService.DEFAULT_CAKE_SIZE);
         return "cake/reservation/photo-reservation";
     }
 

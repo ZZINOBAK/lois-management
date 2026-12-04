@@ -59,13 +59,11 @@ function createCell(child, className) {
     return td;
 }
 
-// 일반 입력칸: 수정한 값을 데이터에도 반영
-// className: 열 너비용, required: 비어 있으면 CSS로 강조 (placeholder가 있어야 :placeholder-shown 동작)
-function createInputCell(reservation, field, type, className, required = false) {
+// 일반 입력칸: 수정한 값을 데이터에도 반영 (className: 열 스타일용)
+function createInputCell(reservation, field, type, className) {
     const input = document.createElement('input');
     input.type = type;
-    input.className = required ? `${className} required` : className;
-    input.placeholder = ' ';
+    input.className = className;
     input.value = reservation[field] ?? '';
 
     input.addEventListener('input', () => {
@@ -78,9 +76,30 @@ function createInputCell(reservation, field, type, className, required = false) 
     return createCell(input);
 }
 
+// 연락처(뒤 8자리): 숫자만 받아 입력하는 동안 xxxx-xxxx 형식으로 맞춤
+function formatContact(value) {
+    const digits = String(value ?? '').replace(/\D/g, '').slice(0, 8);
+    return digits.length > 4 ? `${digits.slice(0, 4)}-${digits.slice(4)}` : digits;
+}
+
+function createContactCell(reservation) {
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.inputMode = 'numeric';
+    input.className = 'field-contact';
+    input.value = reservation.contact ?? '';
+
+    input.addEventListener('input', () => {
+        input.value = formatContact(input.value);
+        reservation.contact = input.value === '' ? null : input.value;
+    });
+
+    return createCell(input);
+}
+
 function createMonthCell(reservation, tr) {
     const select = document.createElement('select');
-    select.className = 'field-month required';
+    select.className = 'field-month';
 
     const defaultOption = document.createElement('option');
     defaultOption.value = '';
@@ -107,7 +126,7 @@ function createMonthCell(reservation, tr) {
 // 실제 DB 케이크 목록으로 선택지 생성, 서버가 매칭한 cakeId가 있으면 자동 선택
 function createCakeCell(reservation) {
     const select = document.createElement('select');
-    select.className = 'field-cake required';
+    select.className = 'field-cake';
 
     const defaultOption = document.createElement('option');
     defaultOption.value = '';
@@ -135,7 +154,7 @@ function createCakeCell(reservation) {
 // 숫자 값 드롭다운 (일, 호수). 목록에 없는 서버 값은 지우지 않고 선택지에 추가
 function createNumberSelectCell(reservation, field, values, unit, placeholder, className) {
     const select = document.createElement('select');
-    select.className = `${className} required`;
+    select.className = className;
 
     const defaultOption = document.createElement('option');
     defaultOption.value = '';
@@ -182,7 +201,7 @@ function timeOptions() {
 
 function createTimeCell(reservation) {
     const select = document.createElement('select');
-    select.className = 'field-time required';
+    select.className = 'field-time';
 
     const defaultOption = document.createElement('option');
     defaultOption.value = '';
@@ -215,7 +234,7 @@ function createTimeCell(reservation) {
 
 function createPaidCell(reservation) {
     const select = document.createElement('select');
-    select.className = 'field-paid required';
+    select.className = 'field-paid';
 
     [
         ['', '미확인'],
@@ -239,15 +258,21 @@ function createPaidCell(reservation) {
     return createCell(select);
 }
 
-// box [ymin, xmin, ymax, xmax] (0~1000 비율)로 원본 사진에서 해당 예약 부분만 잘라 표시
-function createNoPhotoCell() {
+function createNoPhotoCell(text = '위치 없음') {
     const span = document.createElement('span');
     span.className = 'no-photo';
-    span.textContent = '위치 없음';
+    span.textContent = text;
     return createCell(span, 'col-photo');
 }
 
-function createPhotoCell(box) {
+// box [ymin, xmin, ymax, xmax] (0~1000 비율)로 원본 사진에서 해당 예약 부분만 잘라 표시
+function createPhotoCell(reservation) {
+    // 사람이 직접 추가한 행은 사진 위치가 없음
+    if (reservation.manual) {
+        return createNoPhotoCell('수동 추가');
+    }
+
+    const box = reservation.box;
     if (!sourceImage || !Array.isArray(box) || box.length !== 4) {
         return createNoPhotoCell();
     }
@@ -311,36 +336,67 @@ function renderReservations(reservations) {
     table.appendChild(thead);
 
     currentReservations.forEach((reservation, index) => {
-        const tr = document.createElement('tr');
-
-        const checkbox = document.createElement('input');
-        checkbox.type = 'checkbox';
-        checkbox.checked = true;
-        checkbox.addEventListener('change', () => {
-            reservation.selected = checkbox.checked;
-        });
-
-        tr.appendChild(createCell(checkbox));
-        tr.appendChild(createCell(String(index + 1), 'col-no'));
-        tr.appendChild(createMonthCell(reservation, tr));
-        tr.appendChild(createNumberSelectCell(reservation, 'day', DAY_VALUES, '일', '일 선택', 'field-day'));
-        tr.appendChild(createTimeCell(reservation));
-        tr.appendChild(createCakeCell(reservation));
-        tr.appendChild(createNumberSelectCell(reservation, 'cakeSize', CAKE_SIZE_VALUES, '호', '호수 선택', 'field-size'));
-        tr.appendChild(createInputCell(reservation, 'contact', 'text', 'field-contact', true));
-        tr.appendChild(createPaidCell(reservation));
-        tr.appendChild(createPhotoCell(reservation.box));
-
-        const noteCell = createInputCell(reservation, 'note', 'text', 'field-note');
-        noteCell.classList.add('col-note');
-        tr.appendChild(noteCell);
-
-        updateMonthHighlight(tr, reservation.month);
-        tbody.appendChild(tr);
+        tbody.appendChild(createRow(reservation, index));
     });
 
     table.appendChild(tbody);
     container.appendChild(table);
+}
+
+// 예약 한 건의 표 행 (분석 결과 표시와 행 추가에서 같이 사용)
+function createRow(reservation, index) {
+    const tr = document.createElement('tr');
+
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.checked = reservation.selected;
+    checkbox.addEventListener('change', () => {
+        reservation.selected = checkbox.checked;
+    });
+
+    tr.appendChild(createCell(checkbox));
+    tr.appendChild(createCell(String(index + 1), 'col-no'));
+    tr.appendChild(createMonthCell(reservation, tr));
+    tr.appendChild(createNumberSelectCell(reservation, 'day', DAY_VALUES, '일', '일 선택', 'field-day'));
+    tr.appendChild(createTimeCell(reservation));
+    tr.appendChild(createCakeCell(reservation));
+    tr.appendChild(createNumberSelectCell(reservation, 'cakeSize', CAKE_SIZE_VALUES, '호', '호수 선택', 'field-size'));
+    tr.appendChild(createContactCell(reservation));
+    tr.appendChild(createPaidCell(reservation));
+    tr.appendChild(createPhotoCell(reservation));
+
+    const noteCell = createInputCell(reservation, 'note', 'text', 'field-note');
+    noteCell.classList.add('col-note');
+    tr.appendChild(noteCell);
+
+    updateMonthHighlight(tr, reservation.month);
+    return tr;
+}
+
+// AI가 빠뜨린 예약을 직접 입력하기 위한 빈 행 (맨 아래에 추가)
+// 기본값: 오늘 날짜, 서버 기본 호수, 미결제. 시간·케이크·연락처·메모는 빈칸
+function addEmptyRow() {
+    const tbody = document.querySelector('#analysis-result .photo-table tbody');
+    if (!tbody) return;
+
+    const today = new Date();
+    const reservation = {
+        month: today.getMonth() + 1,
+        day: today.getDate(),
+        resTime: null,
+        cakeFlavor: null,
+        cakeId: null,
+        cakeSize: window.defaultCakeSize ?? null,
+        contact: null,
+        note: null,
+        isPaid: false,
+        box: null,
+        manual: true,
+        selected: true
+    };
+
+    currentReservations.push(reservation);
+    tbody.appendChild(createRow(reservation, currentReservations.length - 1));
 }
 
 
@@ -350,6 +406,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const imageInput = document.getElementById('reservation-image');
     const analyzeButton = document.getElementById('analyze-button');
     const status = document.getElementById('analysis-status');
+    const addRowButton = document.getElementById('add-row-button');
 
     imageInput.addEventListener('change', () => {
         const image = imageInput.files[0];
@@ -405,11 +462,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
             renderReservations(data.reservations);
 
+            // 분석 결과가 있어야 행 추가 가능
+            addRowButton.disabled = false;
+
         } catch (error) {
             status.textContent = `분석 실패: ${error.message}`;
         } finally {
             analyzeButton.disabled = false;
         }
+    });
+
+    addRowButton.addEventListener('click', () => {
+        addEmptyRow();
+
+        // 행이 바뀌었으므로 다시 검증해야 저장 가능
+        saveButton.disabled = true;
     });
 
     document.getElementById('validate-button').addEventListener('click', () => {
