@@ -53,6 +53,8 @@ services:
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
       KAKAO_CLIENT_ID: ${KAKAO_CLIENT_ID}
 
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+
     volumes:
       - ./lois-logs:/app/logs
 

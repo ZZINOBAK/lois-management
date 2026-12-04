@@ -13,6 +13,10 @@ spring:
     driver-class-name: com.mysql.cj.jdbc.Driver
   thymeleaf:
     cache: true
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
   security:
     oauth2:
       client:
@@ -88,3 +92,6 @@ solapi:
     secret: ${SOLAPI_API_SECRET}
     sender-number: ${SOLAPI_SENDER_NUMBER}
     recipient-number: ${SOLAPI_RECIPIENT_NUMBER}
+
+gemini:
+  api-key: ${GEMINI_API_KEY}
