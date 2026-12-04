@@ -304,12 +304,12 @@ public class GeminiService {
                     9. 예약은 날짜별 세로 열 안에서 손으로 그은 가로 구분선으로 나뉘어.
                        구분선은 열 폭을 가로지르는 긴 펜 선이고, 공책에 인쇄된 줄이나 글자 밑 짧은 밑줄은 구분선이 아니야.
                        구분선으로 나뉜 영역마다 예약이 하나씩 있으니, 취소된 예약만 빼고 빠짐없이 반환해.
-                       box는 해당 예약 영역을 [ymin, xmin, ymax, xmax] 형식(사진 전체를 0~1000으로 본 정수)으로 반환해.
+                       box_2d는 해당 예약 영역을 [ymin, xmin, ymax, xmax] 형식(사진 전체를 0~1000으로 본 정수)으로 반환해.
                        - 세로: 위쪽 구분선(첫 예약은 날짜 머리줄)부터 아래쪽 구분선까지. 아래 구분선이 없으면 글씨 끝까지.
                        - 가로: 해당 날짜 열의 왼쪽·오른쪽 세로선까지.
 
                     각 예약에는 month, day, resTime, cakeFlavor, cakeSize,
-                    contact, note, isPaid, box 필드를 포함해.
+                    contact, note, isPaid, box_2d 필드를 포함해.
                     """.formatted(String.join(", ", flavors))
         );
 
@@ -341,9 +341,9 @@ public class GeminiService {
      *             "contact":    { "type": "STRING",  "nullable": true },
      *             "note":       { "type": "STRING",  "nullable": true },
      *             "isPaid":     { "type": "BOOLEAN", "nullable": true },
-     *             "box":        { "type": "ARRAY",   "nullable": true, "items": { "type": "INTEGER" } }
+     *             "box_2d":     { "type": "ARRAY",   "nullable": true, "items": { "type": "INTEGER" } }
      *           },
-     *           "required": ["month", "day", "resTime", "cakeFlavor", "cakeSize", "contact", "note", "isPaid", "box"]
+     *           "required": ["month", "day", "resTime", "cakeFlavor", "cakeSize", "contact", "note", "isPaid", "box_2d"]
      *         }
      *       }
      *     },
@@ -395,13 +395,13 @@ public class GeminiService {
                 "contact", stringField,
                 "note", stringField,
                 "isPaid", booleanField,
-                "box", boxField
+                "box_2d", boxField
         );
 
         // 3. 필수 필드 목록
         List<String> requiredFields = List.of(
                 "month", "day", "resTime", "cakeFlavor",
-                "cakeSize", "contact", "note", "isPaid", "box"
+                "cakeSize", "contact", "note", "isPaid", "box_2d"
         );
 
         // 4. 예약 한 건의 구조
