@@ -12,7 +12,7 @@ public class GeminiDtoTest {
     void jsonToDto() throws Exception {
         String json = """
                 {
-                  "response": [
+                  "reservations": [
                     {
                       "month": 10,
                       "day": 19,
@@ -32,9 +32,9 @@ public class GeminiDtoTest {
         GeminiReservationResponse result =
                 objectMapper.readValue(json, GeminiReservationResponse.class);
 
-        assertEquals(1, result.getResponse().size());
-        assertEquals("가나슈", result.getResponse().get(0).getCakeFlavor());
-        assertEquals(false, result.getResponse().get(0).getIsPaid());
+        assertEquals(1, result.getReservations().size());
+        assertEquals("가나슈", result.getReservations().get(0).getCakeFlavor());
+        assertEquals(false, result.getReservations().get(0).getIsPaid());
     }
 
     @Test
@@ -48,7 +48,7 @@ public class GeminiDtoTest {
                   "content": {
                     "parts": [
                       {
-                        "text": "{\\"response\\":[{\\"month\\":10,\\"day\\":19,\\"resTime\\":\\"2시\\",\\"cakeFlavor\\":\\"가나슈\\",\\"cakeSize\\":2,\\"contact\\":\\"1234-5678\\",\\"note\\":null,\\"isPaid\\":false}]}"
+                        "text": "{\\"reservations\\":[{\\"month\\":10,\\"day\\":19,\\"resTime\\":\\"2시\\",\\"cakeFlavor\\":\\"가나슈\\",\\"cakeSize\\":2,\\"contact\\":\\"1234-5678\\",\\"note\\":null,\\"isPaid\\":false}]}"
                       }
                     ]
                   }
@@ -76,9 +76,9 @@ public class GeminiDtoTest {
                 objectMapper.readValue(reservationJson, GeminiReservationResponse.class);
 
         // 4. 변환 결과 검증
-        assertEquals(1, result.getResponse().size());
-        assertEquals(10, result.getResponse().get(0).getMonth());
-        assertEquals("가나슈", result.getResponse().get(0).getCakeFlavor());
-        assertEquals(false, result.getResponse().get(0).getIsPaid());
+        assertEquals(1, result.getReservations().size());
+        assertEquals(10, result.getReservations().get(0).getMonth());
+        assertEquals("가나슈", result.getReservations().get(0).getCakeFlavor());
+        assertEquals(false, result.getReservations().get(0).getIsPaid());
     }
 }

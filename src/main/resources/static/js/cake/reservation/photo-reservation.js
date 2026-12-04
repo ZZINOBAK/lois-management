@@ -146,16 +146,11 @@ function renderReservations(reservations) {
             cakeSelect.appendChild(option);
         });
 
-        // AI가 추출한 케이크 이름과 DB 이름이 일치하면 자동 선택
-        const matchedCake = window.cakeOptions.find(
-            cake => cake.flavor === reservation.cakeFlavor
-        );
+        // 서버가 매칭한 cakeId가 있으면 자동 선택, 없으면 미선택
+        reservation.cakeId = reservation.cakeId ?? null;
 
-        if (matchedCake) {
-            cakeSelect.value = String(matchedCake.id);
-            reservation.cakeId = matchedCake.id;
-        } else {
-            reservation.cakeId = null;
+        if (reservation.cakeId) {
+            cakeSelect.value = String(reservation.cakeId);
         }
 
         // 사용자가 변경하면 실제 cakeId 갱신

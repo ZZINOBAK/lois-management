@@ -2,6 +2,9 @@ package com.lois.management.domain.reservation.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.lois.management.domain.cake.Cake;
+import com.lois.management.domain.cake.service.CakeService;
+import com.lois.management.domain.reservation.dto.GeminiReservation;
 import com.lois.management.domain.reservation.dto.GeminiReservationResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
@@ -20,8 +23,10 @@ public class GeminiService {
     private final RestClient restClient;
     private final String apiKey;
     private final ObjectMapper objectMapper;
+    private final CakeService cakeService;
 
-    public GeminiService(RestClient.Builder builder, ObjectMapper objectMapper, @Value("${gemini.api-key}") String apiKey) {
+    public GeminiService(RestClient.Builder builder, ObjectMapper objectMapper, @Value("${gemini.api-key}") String apiKey,
+                         CakeService cakeService) {
         // RestClient.Builder: 중첩 타입(nested type), RestClient라는 타입 안에 Builder라는 인터페이스가 선언
         // Map.Entry<String, Integer> entry; 이것도 중첩 타입이었음.
         // @Value: application.yml에 설정한 API Key를 가져오는 어노테이션
@@ -29,6 +34,7 @@ public class GeminiService {
         this.restClient = builder.baseUrl("https://generativelanguage.googleapis.com").build();
         this.objectMapper = objectMapper;
         this.apiKey = apiKey;
+        this.cakeService = cakeService;
     }
 
     // extract = 추출하다, 뽑아내다
@@ -44,7 +50,44 @@ public class GeminiService {
         String result = callGeminiApi(content, generationConfig);
 
         // 받은 응답 해석하기
-        return parseReservations(result);
+        GeminiReservationResponse response = parseReservations(result);
+
+        // AI가 읽은 맛 이름으로 DB 케이크 id 채우기
+        assignCakeIds(response.getReservations(), cakeService.findAllIdFlavor());
+
+        return response;
+    }
+
+    // 맛 이름(공백 제거)이 정확히 1건 일치하면 그 케이크 id, 없거나 2건 이상이면 null
+    // 테스트에서 Gemini 호출 없이 검증하도록 package-private으로 둠
+    void assignCakeIds(List<GeminiReservation> reservations, List<Cake> cakes) {
+        if (reservations == null) {
+            return;
+        }
+
+        for (GeminiReservation reservation : reservations) {
+            reservation.setCakeId(findCakeId(reservation.getCakeFlavor(), cakes));
+        }
+    }
+
+    private Long findCakeId(String cakeFlavor, List<Cake> cakes) {
+        if (cakeFlavor == null) {
+            return null;
+        }
+
+        String target = removeSpaces(cakeFlavor);
+
+        // 운영 DB에 flavor UNIQUE 제약이 아직 없어 2건 이상 일치할 수 있음 → 그 경우 null
+        List<Cake> matched = cakes.stream()
+                .filter(cake -> cake.getFlavor() != null)
+                .filter(cake -> removeSpaces(cake.getFlavor()).equals(target))
+                .toList();
+
+        return matched.size() == 1 ? matched.get(0).getId() : null;
+    }
+
+    private String removeSpaces(String value) {
+        return value.replaceAll("\\s+", "");
     }
 
     private Map<String, Object> buildContent(MultipartFile image) throws IOException{

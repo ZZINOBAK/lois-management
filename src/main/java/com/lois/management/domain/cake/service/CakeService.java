@@ -17,6 +17,7 @@ public class CakeService {
         return cakeMapper.findAllFlavors();
     }
 
+    // TODO: 조회 캐싱 검토 - 사진 예약 분석마다 호출되지만 케이크 목록은 거의 바뀌지 않음
     public List<Cake> findAllIdFlavor() {
         return cakeMapper.findAllIdFlavor();
 
