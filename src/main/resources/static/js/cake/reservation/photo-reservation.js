@@ -254,10 +254,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const data = await response.json();
 
-            status.textContent = `${data.response.length}건의 예약을 추출했습니다.`;
+            status.textContent = `${data.reservations.length}건의 예약을 추출했습니다.`;
 
             // 추출 결과를 임시로 JSON 형태로 표시
-            renderReservations(data.response);
+            renderReservations(data.reservations);
 
         } catch (error) {
             status.textContent = `분석 실패: ${error.message}`;
@@ -267,11 +267,11 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     document.getElementById('sample-button').addEventListener('click', () => {
-        const data = { response: sampleReservations };
+        const data = { reservations: sampleReservations };
 
-        status.textContent = `${data.response.length}건의 예약을 불러왔습니다. (테스트 데이터)`;
+        status.textContent = `${data.reservations.length}건의 예약을 불러왔습니다. (테스트 데이터)`;
 
-        renderReservations(data.response);
+        renderReservations(data.reservations);
     });
 
     const yearInput = document.getElementById('reservation-year');
