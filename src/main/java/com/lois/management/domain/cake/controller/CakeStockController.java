@@ -2,11 +2,13 @@ package com.lois.management.domain.cake.controller;
 
 import com.lois.management.domain.cake.service.CakeStockService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+@Slf4j
 @RestController
 @RequestMapping("/cake-stocks")
 @RequiredArgsConstructor
@@ -18,6 +20,7 @@ public class CakeStockController {
                                         @RequestParam("cake_size") Integer cakeSize) {
         if (cakeId <= 0 || (cakeSize != 1 && cakeSize != 2)) {
             //유효성 검사 실패
+            log.info("업무=제작완료 경로=web 결과=거절 사유=잘못된 케이크·호수 cake_id={} cake_size={}", cakeId, cakeSize);
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid cake ID or size");
         }
         cakeStockService.produce(cakeId, cakeSize);
@@ -29,6 +32,7 @@ public class CakeStockController {
                                                  @RequestParam("cake_size") Integer cakeSize) {
         if (cakeId <= 0 || (cakeSize != 1 && cakeSize != 2)) {
             //유효성 검사 실패
+            log.info("업무=제작취소 경로=web 결과=거절 사유=잘못된 케이크·호수 cake_id={} cake_size={}", cakeId, cakeSize);
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid cake ID or size");
         }
 
@@ -44,6 +48,7 @@ public class CakeStockController {
                                            @RequestParam("cake_size") Integer cakeSize) {
         if (cakeId <= 0 || (cakeSize != 1 && cakeSize != 2)) {
             // 유효성 검사 실패
+            log.info("업무=현장판매 경로=web 결과=거절 사유=잘못된 케이크·호수 cake_id={} cake_size={}", cakeId, cakeSize);
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid cake ID or size");
         }
         cakeStockService.sellOnSite(cakeId, cakeSize);

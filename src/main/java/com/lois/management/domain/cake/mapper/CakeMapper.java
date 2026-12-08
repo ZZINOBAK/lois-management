@@ -14,4 +14,7 @@ public interface CakeMapper {
     List<Cake> findAllIdFlavor();
 
     List<Cake> findFlavorsForDashboard();
+
+    // 로그용 케이크 맛 조회
+    String findFlavorById(Long id);
 }

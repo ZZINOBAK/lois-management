@@ -5,6 +5,7 @@ import com.lois.management.domain.cake.CakeMovement;
 import com.lois.management.domain.reservation.Reservation;
 import com.lois.management.domain.reservation.dto.*;
 import com.lois.management.domain.reservation.mapper.ReservationMapper;
+import com.lois.management.domain.cake.mapper.CakeMapper;
 import com.lois.management.domain.cake.mapper.CakeStockMapper;
 import com.lois.management.domain.cake.mapper.CakeMovementMapper;
 import org.springframework.http.HttpStatus;
@@ -30,15 +31,18 @@ public class ReservationService {
     private final ReservationPolicyMapper reservationPolicyMapper;
 //    @Qualifier("localLockConcurrencyGuard")
     private final ReservationLimiter reservationConcurrencyGuard;
+    private final CakeMapper cakeMapper;
 
     public ReservationService(ReservationMapper reservationMapper, ReservationPolicyMapper reservationPolicyMapper,
                              ReservationLimiter reservationConcurrencyGuard,
-                             CakeStockMapper cakeStockMapper, CakeMovementMapper cakeMovementMapper) {
+                             CakeStockMapper cakeStockMapper, CakeMovementMapper cakeMovementMapper,
+                             CakeMapper cakeMapper) {
         this.reservationMapper = reservationMapper;
         this.reservationPolicyMapper = reservationPolicyMapper;
         this.reservationConcurrencyGuard = reservationConcurrencyGuard;
         this.cakeStockMapper = cakeStockMapper;
         this.cakeMovementMapper = cakeMovementMapper;
+        this.cakeMapper = cakeMapper;
     }
 
     @Transactional
@@ -112,6 +116,8 @@ public class ReservationService {
             reservation.setContactSuffix(contact.substring(contact.length() - 4));
         }
         reservationMapper.update(id, reservation);
+
+        log.info("업무=예약수정 경로=web 결과=성공 reservation_id={} 변경됨", id);
     }
 
     // 픽업 완료 (신규)
@@ -121,14 +127,18 @@ public class ReservationService {
         Reservation reservation = reservationMapper.findByIdForUpdate(reservationId);
         if (reservation == null) {
             // 예약 조회 중 예외 발생
+            log.info("업무=픽업완료 경로=api 결과=거절 사유=예약 없음 reservation_id={}", reservationId);
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "예약을 찾을 수 없습니다.");
         }
         if ("PICKED_UP".equals(reservation.getStatus())) {
             // 이미 픽업 완료 건으로 false 반환
+            log.info("업무=픽업완료 경로=api 결과=거절 사유=이미 픽업 완료 reservation_id={}", reservationId);
             return false;
         }
         if (!"RESERVED".equals(reservation.getStatus())) {
             // 예약 완료(RESERVED)인 경우에만 PICKED_UP 상태 변경 가능
+            log.info("업무=픽업완료 경로=api 결과=거절 사유=RESERVED 상태 아님 reservation_id={} status={}",
+                    reservationId, reservation.getStatus());
             throw new ResponseStatusException(HttpStatus.CONFLICT, "예약 완료 상태에서만 픽업할 수 있습니다.");
         }
 
@@ -144,12 +154,14 @@ public class ReservationService {
         // 재고 있는 경우만 스톡 감소
         if (stockChanged && cakeStockMapper.decreaseStock(cakeId, cakeSize) != 1) {
             // 스톡 감소 중 예외 발생
+            log.info("업무=픽업완료 경로=api 결과=거절 사유=재고 차감 실패 reservation_id={}", reservationId);
             throw new IllegalStateException("Expected exactly one stock row");
         }
 
         // 예약 상태 변경: RESERVED -> PICED_UP
         if (reservationMapper.changeStatus(reservationId, "RESERVED", "PICKED_UP") != 1) {
             // 예약 상태 변경 중 예외 발생
+            log.info("업무=픽업완료 경로=api 결과=거절 사유=상태 변경 실패 reservation_id={}", reservationId);
             throw new IllegalStateException("Expected exactly one reservation status change");
         }
 
@@ -158,8 +170,12 @@ public class ReservationService {
         if (cakeMovementMapper.insertPickupMovement(cakeId, cakeSize, "PICKED_UP",
                 stockChanged, reservationId, requestId, null) != 1) {
             // 케이크 픽업 완료 이력 저장 중 예외 발생
+            log.info("업무=픽업완료 경로=api 결과=거절 사유=이력 저장 실패 reservation_id={}", reservationId);
             throw new IllegalStateException("Expected exactly one pickup movement");
         }
+
+        log.info("업무=픽업완료 경로=api 결과=성공 reservation_id={} 맛={} cake_size={} 재고차감={} request_id={}",
+                reservationId, cakeMapper.findFlavorById(cakeId), cakeSize, stockChanged, requestId);
         return true;
     }
 
@@ -170,6 +186,7 @@ public class ReservationService {
         Reservation reservation = reservationMapper.findByIdForUpdate(reservationId);
         if (reservation == null) {
             // 예약 조회 중 예외 발생
+            log.info("업무=픽업취소 경로=api 결과=거절 사유=예약 없음 reservation_id={}", reservationId);
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "예약을 찾을 수 없습니다.");
         }
 
@@ -179,12 +196,15 @@ public class ReservationService {
         // 이미 픽업 취소 된 건 false 반환: 픽업 이력이 있고, 예약 상태가 RESERVED이고, 이력의 가장 최신 무브타입이 UNDO_PICKED_UP인 예약
         if (pickup != null && "RESERVED".equals(reservation.getStatus())
                 && "UNDO_PICKED_UP".equals(pickup.getMoveType())) {
+            log.info("업무=픽업취소 경로=api 결과=거절 사유=이미 픽업 취소 reservation_id={}", reservationId);
             return false;
         }
 
         // 픽업 취소 불가 건 예외 반환: 예약 상태가 PICKED_UP이 아니거나, 픽업 이력이 없거나, 이력의 가장 최신 무브타입이 PICKED_UP이 아닌 예약
         if (!"PICKED_UP".equals(reservation.getStatus()) || pickup == null
                 || !"PICKED_UP".equals(pickup.getMoveType())) {
+            log.info("업무=픽업취소 경로=api 결과=거절 사유=상태·이력 불일치 reservation_id={} status={} move_type={}",
+                    reservationId, reservation.getStatus(), pickup == null ? null : pickup.getMoveType());
             throw new ResponseStatusException(HttpStatus.CONFLICT, "취소할 픽업 이력과 예약 상태가 일치하지 않습니다.");
         }
 
@@ -195,12 +215,14 @@ public class ReservationService {
         // 실물 반환 또는 원본 픽업에서 차감했던 처리 정정이면 스톡 증가
         if (stockChanged && cakeStockMapper.increaseStock(cakeId, cakeSize) != 1) {
             // 스톡 증가 중 예외 발생
+            log.info("업무=픽업취소 경로=api 결과=거절 사유=재고 증가 실패 reservation_id={}", reservationId);
             throw new IllegalStateException("Expected exactly one stock row");
         }
 
         // 예약 상태 변경: PICKED_UP -> RESERVED
         if (reservationMapper.changeStatus(reservationId, "PICKED_UP", "RESERVED") != 1) {
             // 예약 상태 변경 중 예외 발생
+            log.info("업무=픽업취소 경로=api 결과=거절 사유=상태 변경 실패 reservation_id={}", reservationId);
             throw new IllegalStateException("Expected exactly one reservation status change");
         }
 
@@ -210,8 +232,12 @@ public class ReservationService {
                 stockChanged, reservationId, requestId,
                 "RETURNED".equals(cancelReason) ? "케이크를 돌려받았어요" : "아직 픽업 전이에요") != 1) {
             // 픽업 취소 이력 수정 중 예외 발생
+            log.info("업무=픽업취소 경로=api 결과=거절 사유=이력 저장 실패 reservation_id={}", reservationId);
             throw new IllegalStateException("Expected exactly one pickup cancellation movement");
         }
+
+        log.info("업무=픽업취소 경로=api 결과=성공 reservation_id={} 맛={} cake_size={} 재고증가={} request_id={}",
+                reservationId, cakeMapper.findFlavorById(cakeId), cakeSize, stockChanged, requestId);
         return true;
     }
 
@@ -278,6 +304,7 @@ public class ReservationService {
     public void updateApi(Long id, ReservationUpdateReq req) {
         Reservation r = reservationMapper.findById(id);
         if (r == null) {
+            log.info("업무=예약수정 경로=api 결과=거절 사유=예약 없음 reservation_id={}", id);
             throw new NoSuchElementException("Reservation not found with id: " + id);
         }
         if (req.resDate() != null) r.setResDate(LocalDate.parse(req.resDate()));
@@ -290,6 +317,8 @@ public class ReservationService {
         if (req.status() != null) r.setStatus(req.status());
         if (req.note() != null) r.setNote(req.note());
         reservationMapper.updateApi(r);
+
+        log.info("업무=예약수정 경로=api 결과=성공 reservation_id={} 변경됨", id);
     }
 
     public ReservationRes findOne(Long id) {
