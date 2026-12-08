@@ -17,9 +17,10 @@ public class AuthController {
     @GetMapping("/after-login")
     public String afterLogin() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        System.out.println("AUTH = " + auth);
-        System.out.println("AUTHORITIES = " + auth.getAuthorities());
 
+        if (auth != null) {
+            log.debug("After login authorities={}", auth.getAuthorities());
+        }
         return "auth/after-login"; // templates/auth/after-login.html
     }
 

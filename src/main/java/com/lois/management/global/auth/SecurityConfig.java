@@ -3,6 +3,7 @@ package com.lois.management.global.auth;
 import com.lois.management.domain.ipaccess.filter.IpWhitelistFilter;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -21,6 +22,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 @Configuration
 @EnableWebSecurity
 @RequiredArgsConstructor
+@Slf4j
 public class SecurityConfig {
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final IpWhitelistFilter ipWhitelistFilter;
@@ -106,10 +108,10 @@ public class SecurityConfig {
                         .loginProcessingUrl("/login")
 //                        .defaultSuccessUrl("/", true)
                         .successHandler(loginSuccessHandler) // ✅ 여기
-                        .failureHandler((req, res, ex) -> {
-                            System.out.println("LOGIN FAIL ex=" + ex.getClass().getName() + " msg=" + ex.getMessage());
-                            res.sendRedirect("/login?error");
-                        })
+                                .failureHandler((req, res, ex) -> {
+                                    log.info("로그인 실패 reason={}", ex.getClass().getSimpleName());
+                                    res.sendRedirect("/login?error");
+                                })
                         .permitAll()
                 )
 

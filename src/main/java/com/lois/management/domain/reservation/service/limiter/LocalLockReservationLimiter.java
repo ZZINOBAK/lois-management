@@ -2,6 +2,7 @@ package com.lois.management.domain.reservation.service.limiter;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -11,6 +12,7 @@ import java.util.concurrent.ConcurrentHashMap;
 //@Component("localLockConcurrencyGuard")
 @RequiredArgsConstructor
 @Getter
+@Slf4j
 public class LocalLockReservationLimiter extends AbstractReservationCacheLimiter {
 //    private final ReservationCacheManager localLockCacheManager;
 //    private final ReservationMapper reservationMapper;
@@ -44,7 +46,7 @@ public class LocalLockReservationLimiter extends AbstractReservationCacheLimiter
         dailyReservationCounter.clear();
         hourlyReservationCounter.clear();
 
-        System.out.println("🧹 Local Cache Counter 초기화 완료");
+        log.info("Local Cache Counter 초기화 완료");
     }
 
     @Override

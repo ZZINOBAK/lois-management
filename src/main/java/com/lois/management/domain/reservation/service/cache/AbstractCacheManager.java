@@ -7,6 +7,7 @@ import com.lois.management.domain.reservation.mapper.ReservationMapper;
 import com.lois.management.domain.reservation.mapper.ReservationPolicyMapper;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -14,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+@Slf4j
 @RequiredArgsConstructor
 public abstract class AbstractCacheManager implements ReservationCacheManager {
     protected final ReservationPolicyMapper reservationPolicyMapper;
@@ -55,7 +57,7 @@ public abstract class AbstractCacheManager implements ReservationCacheManager {
             guard.initCounters(dailyKey, hourlyKey, dto.count());
         }
 
-        System.out.println("🔥 [인메모리 캐시] 서버 기동 즉시 전체 예약 수량 동기화 완료!");
+        log.info("[인메모리 캐시] 서버 기동 즉시 전체 예약 수량 동기화 완료!");
     }
 //    protected abstract void afterbringdata(List<ReservationCountDto> reservationCounts);
 

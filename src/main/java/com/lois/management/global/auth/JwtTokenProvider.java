@@ -31,7 +31,6 @@ public class JwtTokenProvider {
 
         Date now = new Date();
         Date expiry = new Date(now.getTime() + jwtProperties.getExpiration());
-        log.info("이스파이어리");
 
         return Jwts.builder()
                 .subject(username)
