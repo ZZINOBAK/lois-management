@@ -107,16 +107,19 @@
     transition: transform .12s, opacity .12s;
 }
 .cake-production [data-flavor-code="GANACHE"],
-.cake-production [data-flavor="가나슈"] { --cake-color: #702440; --cake-ink: #fff8fa; }
+.cake-production [data-flavor="가나슈"] { --cake-color: #4a2c22; --cake-ink: #fff8f0; }
 .cake-production [data-flavor-code="FIG"],
-.cake-production [data-flavor="무화과"] { --cake-color: #d58caf; --cake-ink: #3c1930; }
+.cake-production [data-flavor="무화과"] { --cake-color: #a65674; --cake-ink: #fff5f8; }
+.cake-production [data-flavor-code="FIG_CHOCOLATE"] { --cake-color: #5e3040; --cake-ink: #fff5f8; }
 .cake-production [data-flavor-code="MOKA"],
 .cake-production [data-flavor-code="MOCHA"],
-.cake-production [data-flavor="모카"] { --cake-color: #a47335; --cake-ink: #21180c; }
+.cake-production [data-flavor="모카"] { --cake-color: #b08560; --cake-ink: #1f140b; }
 .cake-production [data-flavor-code="LEMON"],
 .cake-production [data-flavor="레몬"] { --cake-color: #f4d92b; --cake-ink: #40370c; }
 .cake-production [data-flavor-code="VANILLA"],
-.cake-production [data-flavor="바닐라"] { --cake-color: #d8bd70; --cake-ink: #3e3217; }
+.cake-production [data-flavor="바닐라"] { --cake-color: #efdcae; --cake-ink: #3e3217; }
+.cake-production [data-flavor-code="STRAWBERRY"] { --cake-color: #f29bb2; --cake-ink: #4a1424; }
+.cake-production [data-flavor-code="BASQUE_CHEESE"] { --cake-color: #d9a35f; --cake-ink: #3a2410; }
 .cake-production [data-production-action="other"],
 .cake-production .cake-production-card[data-flavor-code="CUSTOM"],
 .cake-production .cake-production-card[data-flavor="기타"] { --cake-color: #61b4d9; --cake-ink: #123748; }
