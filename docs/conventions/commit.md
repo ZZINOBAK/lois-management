@@ -1,4 +1,4 @@
-# 커밋 컨벤션
+# 커밋 작성 규칙(Commit Convention)
 
 ## 기본 원칙
 

@@ -103,4 +103,5 @@
   아래 작업을 하게 되면, 지시받은 작업이 무엇이든 해당 컨벤션 파일을 먼저 읽고 따른다.
 - 코드 작성: docs/conventions/code.md
 - 테스트: docs/conventions/test.md
+- 브랜치: docs/conventions/branch.md
 - 커밋: docs/conventions/commit.md
