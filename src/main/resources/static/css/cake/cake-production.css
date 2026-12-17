@@ -119,12 +119,29 @@
 .cake-production [data-flavor-code="VANILLA"],
 .cake-production [data-flavor="바닐라"] { --cake-color: #efdcae; --cake-ink: #3e3217; }
 .cake-production [data-flavor-code="STRAWBERRY"] { --cake-color: #f29bb2; --cake-ink: #4a1424; }
-.cake-production [data-flavor-code="BASQUE_CHEESE"] { --cake-color: #d9a35f; --cake-ink: #3a2410; }
+.cake-production [data-flavor-code="BASQUE_CHEESE"],
+.cake-production [data-flavor-code="BASQUE"],
+.cake-production [data-flavor="바스크"] {
+    /* 바스크 레이어: 위쪽 탄 겉면 + 크리미한 치즈 속. 겉면 띠는 버튼 안쪽 여백보다 얇아 글자와 겹치지 않는다. */
+    --cake-color: linear-gradient(180deg, #5b3a1e 0 11%, #f0cf8c 11% 100%); --cake-ink: #3a2410;
+}
 .cake-production [data-flavor-code="CHOCOSTRAWBERRY"],
-.cake-production [data-flavor="초코딸기"] { --cake-color: #b8324f; --cake-ink: #fff5f7; }
+.cake-production [data-flavor="초코딸기"] {
+    /* 가나슈 + 딸기 반반: 왼쪽 가나슈, 오른쪽 딸기 */
+    --cake-color: linear-gradient(90deg, #4a2c22 0 50%, #f29bb2 50% 100%); --cake-ink: #fff8f0;
+}
+/* 맛 이름이 딸기 쪽으로 넘어가도 읽히도록 그림자, 오른쪽(딸기) 위의 재고 숫자는 가나슈색 */
+.cake-production [data-flavor-code="CHOCOSTRAWBERRY"] .cake-production-flavor,
+.cake-production [data-flavor="초코딸기"] .cake-production-flavor { text-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
+.cake-production [data-flavor-code="CHOCOSTRAWBERRY"] .cake-production-stock,
+.cake-production [data-flavor="초코딸기"] .cake-production-stock { color: #4a2c22; }
 .cake-production [data-flavor-code="TIRAMISU"],
 .cake-production [data-flavor="티라미슈"],
-.cake-production [data-flavor="티라미수"] { --cake-color: #7d5f4b; --cake-ink: #fff8f0; }
+.cake-production [data-flavor="티라미수"] {
+    /* 티라미슈 레이어: 코코아 가루 / 마스카포네 / 커피 시트 (위→아래). 코코아 띠는 버튼 안쪽 여백보다 얇아 글자와 겹치지 않는다. */
+    --cake-color: linear-gradient(180deg, #5a3a28 0 10%, #f1e4cc 10% 72%, #b98a5e 72% 100%);
+    --cake-ink: #3a2418;
+}
 .cake-production [data-production-action="other"],
 .cake-production .cake-production-card[data-flavor-code="CUSTOM"],
 .cake-production .cake-production-card[data-flavor="기타"] { --cake-color: #61b4d9; --cake-ink: #123748; }
