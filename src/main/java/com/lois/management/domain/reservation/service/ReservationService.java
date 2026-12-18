@@ -18,12 +18,17 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.*;
 
 @Service
 @Slf4j
 //@RequiredArgsConstructor
 public class ReservationService {
+    // 크리스마스 그래프 시간 범위
+    private static final int CHRISTMAS_FIRST_HOUR = 9;
+    private static final int CHRISTMAS_LAST_HOUR = 19;
+
     private final ReservationMapper reservationMapper;
     private final CakeStockMapper cakeStockMapper;
     private final CakeMovementMapper cakeMovementMapper;
@@ -381,5 +386,57 @@ public class ReservationService {
         for (Reservation reservation : reservations) {
             create(reservation);
         }
+    }
+
+    // 크리스마스 예약 화면: waiting이 false면 예약(예약완료·픽업완료), true면 대기 목록
+    public List<Reservation> findChristmasList(LocalDate date, boolean waiting) {
+        return reservationMapper.findChristmasList(date, waiting);
+    }
+
+    // 크리스마스 3일의 시간별(9~19시) 예약 수. 예약이 없는 시간은 0
+    public Map<LocalDate, Map<Integer, Integer>> countChristmasByDateAndHour() {
+        List<LocalDate> dates = christmasDates();
+        Map<LocalDate, Map<Integer, Integer>> counts = new LinkedHashMap<>();
+        for (LocalDate date : dates) {
+            counts.put(date, emptyHourlyCounts());
+        }
+
+        List<ReservationCountDto> rows =
+                reservationMapper.countChristmasByHour(dates.get(0), dates.get(dates.size() - 1));
+        for (ReservationCountDto row : rows) {
+            Map<Integer, Integer> hourlyCounts = counts.get(row.resDate());
+            int hour = row.resTime().getHour();
+            // 그래프에 없는 시간(9시 이전, 19시 이후)은 넣지 않는다
+            if (hourlyCounts != null && hourlyCounts.containsKey(hour)) {
+                hourlyCounts.put(hour, row.count());
+            }
+        }
+        return counts;
+    }
+
+    // 화면에 보여줄 날짜: 요청 날짜가 12/23~25면 그 날짜, 아니면 오늘(12/23~25일 때) 또는 23일
+    public LocalDate selectChristmasDate(LocalDate requested) {
+        List<LocalDate> dates = christmasDates();
+        if (requested != null && dates.contains(requested)) {
+            return requested;
+        }
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Seoul"));
+        if (dates.contains(today)) {
+            return today;
+        }
+        return dates.get(0);
+    }
+
+    private List<LocalDate> christmasDates() {
+        int year = LocalDate.now(ZoneId.of("Asia/Seoul")).getYear();
+        return List.of(LocalDate.of(year, 12, 23), LocalDate.of(year, 12, 24), LocalDate.of(year, 12, 25));
+    }
+
+    private Map<Integer, Integer> emptyHourlyCounts() {
+        Map<Integer, Integer> hourlyCounts = new LinkedHashMap<>();
+        for (int hour = CHRISTMAS_FIRST_HOUR; hour <= CHRISTMAS_LAST_HOUR; hour++) {
+            hourlyCounts.put(hour, 0);
+        }
+        return hourlyCounts;
     }
 }

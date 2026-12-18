@@ -146,6 +146,21 @@ public class ReservationController {
         return "cake/reservation/reservation-dashboard :: list";
     }
 
+    @GetMapping("/christmas") // 크리스마스 예약 화면 (12/23~25 날짜 버튼, 시간별 그래프, 예약·대기 목록)
+    public String showChristmas(@RequestParam(name = "date", required = false)
+                                @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+                                Model model) {
+        Map<LocalDate, Map<Integer, Integer>> christmasCounts = reservationService.countChristmasByDateAndHour();
+        LocalDate selectedDate = reservationService.selectChristmasDate(date);
+
+        model.addAttribute("christmasCounts", christmasCounts);
+        model.addAttribute("selectedDate", selectedDate);
+        model.addAttribute("reservations", reservationService.findChristmasList(selectedDate, false));
+        model.addAttribute("waitings", reservationService.findChristmasList(selectedDate, true));
+
+        return "cake/reservation/fragments/christmas :: christmas";
+    }
+
     public List<Reservation> findAll(ReservationPageReq pageRequest) { //케이크 예약 전체 조회
         return reservationService.findAll(pageRequest);
     }

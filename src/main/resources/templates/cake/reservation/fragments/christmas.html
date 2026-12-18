@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ko">
+<body>
+
+<!-- 크리스마스 예약 화면 (#list 안에 들어간다) -->
+<section th:fragment="christmas" class="christmas-view" aria-label="크리스마스 예약">
+    <div class="christmas-top">
+        <!-- 날짜 버튼: 예약완료 + 픽업완료 건수 (대기·현장판매 제외) -->
+        <div class="christmas-dates" role="group" aria-label="픽업 날짜 선택">
+            <button type="button" class="christmas-date"
+                    th:each="entry : ${christmasCounts}"
+                    th:classappend="${entry.key == selectedDate} ? ' is-selected' : ''"
+                    th:attr="aria-pressed=${entry.key == selectedDate}"
+                    th:hx-get="@{/reservations/christmas(date=${entry.key})}"
+                    hx-target="#list" hx-swap="innerHTML">
+                <strong th:text="${entry.key.dayOfMonth}">24</strong>
+                <span th:text="|${#aggregates.sum(entry.value.values())}건|">0건</span>
+            </button>
+        </div>
+
+        <!-- 시간별 그래프: 막대 높이 = 건수/10 (시간당 예약 한도 10 기준) -->
+        <div class="christmas-chart" aria-label="시간별 예약 수">
+            <div class="christmas-bar"
+                 th:each="hour : ${christmasCounts.get(selectedDate)}"
+                 th:with="count=${hour.value},
+                          level=${count == 0 ? 0 : (count le 2 ? 1 : (count le 4 ? 2 : (count le 7 ? 3 : 4)))}"
+                 th:classappend="|level-${level}|">
+                <span class="christmas-bar__count" th:text="${count}">0</span>
+                <span class="christmas-bar__track">
+                    <span class="christmas-bar__fill" th:style="|height: ${count ge 10 ? 100 : count * 10}%|"></span>
+                </span>
+                <span class="christmas-bar__hour" th:text="|${hour.key}시|">9시</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="christmas-lists">
+        <section th:replace="~{cake/reservation/fragments/christmas :: christmasTable(title='예약', rows=${reservations}, waiting=false)}"></section>
+        <section th:replace="~{cake/reservation/fragments/christmas :: christmasTable(title='대기', rows=${waitings}, waiting=true)}"></section>
+    </div>
+</section>
+
+<!-- 예약·대기 공통 표 (열 구조 동일). 정렬·추가·행 버튼은 다음 단계 전까지 누를 수 없다 -->
+<section th:fragment="christmasTable(title, rows, waiting)" class="christmas-table">
+    <header class="christmas-table__head">
+        <h3 class="christmas-table__title">
+            <span th:text="${title}">예약</span>
+            <span class="christmas-table__count" th:text="${#lists.size(rows)}">0</span>
+        </h3>
+        <div class="christmas-table__tools">
+            <span class="christmas-sort" role="group" aria-label="정렬">
+                <button type="button" class="christmas-sort__option" aria-pressed="true" disabled>등록순</button>
+                <button type="button" class="christmas-sort__option" aria-pressed="false" disabled>픽업순</button>
+            </span>
+            <button type="button" class="christmas-add" disabled th:attr="aria-label=|${title} 추가|">+</button>
+        </div>
+    </header>
+
+    <div class="christmas-row christmas-row--head">
+        <span>시간</span>
+        <span>맛</span>
+        <span>결제</span>
+        <span>번호</span>
+        <span>호수</span>
+        <span></span>
+    </div>
+
+    <p class="christmas-table__empty" th:if="${#lists.isEmpty(rows)}" th:text="|${title} 건이 없습니다.|">없음</p>
+
+    <div class="christmas-row"
+         th:each="r : ${rows}"
+         th:with="picked=${r.status == 'PICKED_UP'},
+                  digits=${r.contact == null ? '' : r.contact.replaceAll('[^0-9]', '')},
+                  phone=${digits.length() > 8 ? digits.substring(digits.length() - 8) : digits}"
+         th:classappend="${picked} ? ' is-picked' : ''">
+        <span class="christmas-row__time" th:text="${#temporals.format(r.resTime, 'HH:mm')}">10:00</span>
+        <span class="christmas-row__flavor" th:text="${r.cakeFlavor}">가나슈</span>
+        <span class="christmas-row__paid" th:classappend="${r.paid} ? ' is-paid' : ' is-unpaid'"
+              th:text="${r.paid} ? '결O' : '결X'">결X</span>
+        <span class="christmas-row__phone"
+              th:text="${phone.length() == 8 ? phone.substring(0, 4) + ' ' + phone.substring(4) : phone}">1111 7999</span>
+        <span class="christmas-row__size" th:text="${r.cakeSize == 1} ? '1호' : ''"></span>
+        <span class="christmas-row__action">
+            <span th:if="${picked}" class="christmas-row__done">✓ 완료</span>
+            <button th:unless="${picked}" type="button" class="christmas-row__btn" disabled
+                    th:text="${waiting} ? '예약' : '픽업'">픽업</button>
+        </span>
+    </div>
+</section>
+
+</body>
+</html>

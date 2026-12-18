@@ -16,6 +16,9 @@ import java.util.Map;
 import java.util.UUID;
 import com.lois.management.domain.reservation.mapper.ReservationPolicyMapper;
 import com.lois.management.domain.reservation.service.limiter.ReservationLimiter;
+import com.lois.management.domain.reservation.dto.ReservationCountDto;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -547,6 +550,161 @@ class ReservationsServiceTest {
         } else {
             assertThat(sql.getSql()).doesNotContain("picked_up_at = NULL");
         }
+    }
+
+    @Nested
+    class 시간별로_집계할때 {
+
+        int year;
+        Map<LocalDate, Map<Integer, Integer>> counts;
+
+        @BeforeEach
+        void setUp() {
+            // given
+            year = LocalDate.now(java.time.ZoneId.of("Asia/Seoul")).getYear();
+            when(reservationMapper.countChristmasByHour(LocalDate.of(year, 12, 23), LocalDate.of(year, 12, 25)))
+                    .thenReturn(java.util.List.of(
+                            new ReservationCountDto(LocalDate.of(year, 12, 24), LocalTime.of(11, 0), 3)));
+
+            // when
+            counts = reservationService.countChristmasByDateAndHour();
+        }
+
+        @Test
+        void 날짜_3일_모두_11칸을_만든다() {
+            // then
+            assertThat(counts).containsOnlyKeys(
+                    LocalDate.of(year, 12, 23), LocalDate.of(year, 12, 24), LocalDate.of(year, 12, 25));
+            for (Map<Integer, Integer> hourlyCounts : counts.values()) {
+                assertThat(hourlyCounts).containsOnlyKeys(9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19);
+            }
+        }
+
+        @Test
+        void 건수는_11시만_3이고_나머지는_0이다() {
+            // then
+            assertThat(counts.get(LocalDate.of(year, 12, 24)).get(11)).isEqualTo(3);
+            int total = 0;
+            for (Map<Integer, Integer> hourlyCounts : counts.values()) {
+                for (int count : hourlyCounts.values()) {
+                    total += count;
+                }
+            }
+            assertThat(total).isEqualTo(3);
+        }
+    }
+
+    @Test
+    void 날짜선택시_크리스마스_날짜면_그_날짜를_고른다() {
+        // given
+        LocalDate christmasEve = LocalDate.of(LocalDate.now(java.time.ZoneId.of("Asia/Seoul")).getYear(), 12, 24);
+
+        // when
+        LocalDate selected = reservationService.selectChristmasDate(christmasEve);
+
+        // then
+        assertThat(selected).isEqualTo(christmasEve);
+    }
+
+    @Test
+    void 날짜선택시_날짜가_없으면_기본_날짜를_고른다() {
+        // given: 기본 날짜는 오늘이 12/23~25면 오늘, 아니면 23일
+        LocalDate expected = expectedChristmasDefaultDate();
+
+        // when
+        LocalDate selected = reservationService.selectChristmasDate(null);
+
+        // then
+        assertThat(selected).isEqualTo(expected);
+    }
+
+    @Test
+    void 날짜선택시_범위_밖_날짜면_기본_날짜를_고른다() {
+        // given
+        LocalDate expected = expectedChristmasDefaultDate();
+        LocalDate outOfRange = LocalDate.of(expected.getYear(), 12, 26);
+
+        // when
+        LocalDate selected = reservationService.selectChristmasDate(outOfRange);
+
+        // then
+        assertThat(selected).isEqualTo(expected);
+    }
+
+    @Test
+    void 예약이면_RESERVED와_PICKED_UP만_조회한다() throws Exception {
+        // when
+        String sql = mapperSql("findChristmasList", Map.of("date", LocalDate.of(2026, 12, 24), "waiting", false));
+
+        // then
+        assertThat(sql).contains("r.status IN ('RESERVED', 'PICKED_UP')").doesNotContain("WAITING");
+    }
+
+    @Test
+    void 대기면_WAITING만_조회한다() throws Exception {
+        // when
+        String sql = mapperSql("findChristmasList", Map.of("date", LocalDate.of(2026, 12, 24), "waiting", true));
+
+        // then
+        assertThat(sql).contains("r.status = 'WAITING'").doesNotContain("RESERVED", "PICKED_UP");
+    }
+
+    @Test
+    void 크리스마스_목록은_등록순으로_정렬한다() throws Exception {
+        // when
+        String sql = mapperSql("findChristmasList", Map.of("date", LocalDate.of(2026, 12, 24), "waiting", false));
+
+        // then
+        assertThat(sql).endsWith("ORDER BY r.created_at ASC, r.id ASC");
+    }
+
+    @Test
+    void 크리스마스_목록은_현장판매를_제외한다() throws Exception {
+        // when
+        String sql = mapperSql("findChristmasList", Map.of("date", LocalDate.of(2026, 12, 24), "waiting", false));
+
+        // then
+        assertThat(sql).contains("(r.contact IS NULL OR r.contact != 'ON_SITE')");
+    }
+
+    @Test
+    void 집계는_예약완료와_픽업완료만_센다() throws Exception {
+        // when
+        String sql = mapperSql("countChristmasByHour",
+                Map.of("startDate", LocalDate.of(2026, 12, 23), "endDate", LocalDate.of(2026, 12, 25)));
+
+        // then
+        assertThat(sql).contains("status IN ('RESERVED', 'PICKED_UP')").doesNotContain("WAITING");
+    }
+
+    @Test
+    void 집계는_현장판매를_제외한다() throws Exception {
+        // when
+        String sql = mapperSql("countChristmasByHour",
+                Map.of("startDate", LocalDate.of(2026, 12, 23), "endDate", LocalDate.of(2026, 12, 25)));
+
+        // then
+        assertThat(sql).contains("(contact IS NULL OR contact != 'ON_SITE')");
+    }
+
+    // 현재 Mapper XML 경로·namespace로 SQL을 만들어 공백을 한 칸으로 정리한다. (DB 연결 없음)
+    private LocalDate expectedChristmasDefaultDate() {
+        LocalDate today = LocalDate.now(java.time.ZoneId.of("Asia/Seoul"));
+        boolean christmasPeriod = today.getMonth() == java.time.Month.DECEMBER
+                && today.getDayOfMonth() >= 23 && today.getDayOfMonth() <= 25;
+        return christmasPeriod ? today : LocalDate.of(today.getYear(), 12, 23);
+    }
+
+    private String mapperSql(String statement, Object parameters) throws Exception {
+        Configuration configuration = new Configuration();
+        configuration.getTypeAliasRegistry().registerAlias("Reservation", Reservation.class);
+        configuration.getTypeAliasRegistry().registerAlias("Cake", com.lois.management.domain.cake.Cake.class);
+        String resource = "mapper/reservation/ReservationMapper.xml";
+        try (InputStream input = getClass().getResourceAsStream("/" + resource)) {
+            new XMLMapperBuilder(input, configuration, resource, configuration.getSqlFragments()).parse();
+        }
+        return configuration.getMappedStatement(ReservationMapper.class.getName() + "." + statement)
+                .getBoundSql(parameters).getSql().replaceAll("\\s+", " ").trim();
     }
 
     private CakeMovement pickupMovement(String moveType, boolean stockChanged) {

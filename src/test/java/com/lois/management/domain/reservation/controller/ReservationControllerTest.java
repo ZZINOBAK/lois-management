@@ -28,7 +28,12 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.BDDMockito.given;
@@ -223,6 +228,70 @@ class ReservationControllerTest {
         org.assertj.core.api.Assertions.assertThat(section).contains("hidden", "제작현황", "2호");
         // 최초 조회에서는 기존 왼쪽 카드에 필요한 한 번의 조회만 수행한다.
         verify(cakeProductionService, times(1)).findTodayProductionNeeds();
+    }
+
+    @Test
+    void 크리스마스_화면은_예약과_대기를_나눠_조회한다() throws Exception {
+        // given
+        LocalDate christmasEve = LocalDate.of(christmasYear(), 12, 24);
+        when(reservationService.countChristmasByDateAndHour()).thenReturn(christmasCounts());
+        when(reservationService.selectChristmasDate(christmasEve)).thenReturn(christmasEve);
+        when(reservationService.findChristmasList(christmasEve, false))
+                .thenReturn(List.of(christmasReservation(1L, "RESERVED")));
+        when(reservationService.findChristmasList(christmasEve, true))
+                .thenReturn(List.of(christmasReservation(2L, "WAITING")));
+
+        // when
+        mockMvc.perform(get("/reservations/christmas").param("date", christmasEve.toString())
+                        .with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk());
+
+        // then
+        verify(reservationService).findChristmasList(christmasEve, false);
+        verify(reservationService).findChristmasList(christmasEve, true);
+    }
+
+    @Test
+    void 대시보드에_크리스마스_탭이_있다() throws Exception {
+        // when
+        String html = mockMvc.perform(get("/reservations").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+
+        // then
+        org.assertj.core.api.Assertions.assertThat(html)
+                .contains("data-range=\"christmas\"", "hx-get=\"/reservations/christmas\"", "크리스마스");
+    }
+
+    private int christmasYear() {
+        return LocalDate.now(ZoneId.of("Asia/Seoul")).getYear();
+    }
+
+    // 서비스가 돌려주는 형태: 3일 × 9~19시, 24일 11시에 1건
+    private Map<LocalDate, Map<Integer, Integer>> christmasCounts() {
+        Map<LocalDate, Map<Integer, Integer>> counts = new LinkedHashMap<>();
+        for (int day = 23; day <= 25; day++) {
+            Map<Integer, Integer> hourlyCounts = new LinkedHashMap<>();
+            for (int hour = 9; hour <= 19; hour++) {
+                hourlyCounts.put(hour, 0);
+            }
+            counts.put(LocalDate.of(christmasYear(), 12, day), hourlyCounts);
+        }
+        counts.get(LocalDate.of(christmasYear(), 12, 24)).put(11, 1);
+        return counts;
+    }
+
+    private Reservation christmasReservation(Long id, String status) {
+        Reservation reservation = new Reservation();
+        reservation.setId(id);
+        reservation.setStatus(status);
+        reservation.setCakeFlavor("가나슈");
+        reservation.setCakeSize(1);
+        reservation.setResDate(LocalDate.of(christmasYear(), 12, 24));
+        reservation.setResTime(LocalTime.of(11, 30));
+        reservation.setContact("010-1111-7999");
+        reservation.setPaid(false);
+        return reservation;
     }
 
 }

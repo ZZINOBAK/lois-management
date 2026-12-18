@@ -565,3 +565,201 @@
 .reservation-dashboard [data-stock-panel-toggle][aria-expanded="true"]:hover {
     box-shadow: inset 0 0 0 2px #333, var(--shadow);
 }
+
+/* ===== 크리스마스 예약 화면 ===== */
+/* 크리스마스 탭: 칩 네모 없이 케이크 이미지만 버튼으로 쓴다 */
+.filters .chip[data-range="christmas"],
+.filters .chip[data-range="christmas"][aria-pressed="true"] {
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    border-radius: 0;
+}
+.filters .chip-image {
+    display: block;
+    width: 64px;
+    height: 64px;
+}
+/* 선택됨: 이미지 아래 버건디 막대로 표시 */
+.filters .chip[data-range="christmas"][aria-pressed="true"] .chip-image {
+    border-bottom: 3px solid #702440;
+}
+.filters .chip[data-range="christmas"]:focus-visible {
+    outline: 2px solid #702440;
+    outline-offset: 2px;
+}
+
+/* 크리스마스 화면에서는 제작현황 칸과 범례·정렬 줄을 숨기고 목록을 전체 너비로 쓴다 */
+.reservation-dashboard-layout:has(.christmas-view) {
+    grid-template-columns: minmax(0, 1fr);
+}
+.reservation-dashboard-layout:has(.christmas-view) .reservation-dashboard-production,
+.reservation-dashboard-layout:has(.christmas-view) .reservation-toolbar {
+    display: none;
+}
+
+.christmas-view {
+    --christmas-accent: #702440;
+    --christmas-muted: #a9a6a0;
+    --christmas-line: #e6e2da;
+    padding: 24px;
+    border-radius: 20px;
+    background: #fff;
+    box-shadow: var(--shadow);
+}
+
+.christmas-top {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 24px;
+}
+
+/* 날짜 버튼 */
+.christmas-dates {
+    display: flex;
+    gap: 10px;
+}
+.christmas-date {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    min-width: 68px;
+    padding: 10px 12px;
+    border: 1.5px solid var(--christmas-line);
+    border-radius: 14px;
+    background: #fff;
+    color: #333;
+    font: inherit;
+    cursor: pointer;
+}
+.christmas-date strong { font-size: 24px; line-height: 1.1; }
+.christmas-date span { font-size: 14px; }
+.christmas-date.is-selected {
+    border-color: var(--christmas-accent);
+    background: var(--christmas-accent);
+    color: #fff;
+}
+
+/* 시간별 그래프 */
+.christmas-chart {
+    display: grid;
+    grid-template-columns: repeat(11, minmax(28px, 1fr));
+    gap: 4px;
+    flex: 0 1 560px;
+}
+.christmas-bar {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+.christmas-bar__count { font-size: 15px; font-weight: 600; color: var(--christmas-accent); }
+.christmas-bar__track {
+    display: flex;
+    align-items: flex-end;
+    width: 100%;
+    height: 72px;
+    border-bottom: 1.5px solid var(--christmas-line);
+}
+.christmas-bar__fill { width: 100%; border-radius: 4px 4px 0 0; }
+.christmas-bar__hour { font-size: 13px; color: #555; white-space: nowrap; }
+.christmas-bar.level-0 .christmas-bar__count,
+.christmas-bar.level-0 .christmas-bar__hour { color: var(--christmas-muted); font-weight: 400; }
+.christmas-bar.level-1 .christmas-bar__fill { background: #f0dde2; }
+.christmas-bar.level-2 .christmas-bar__fill { background: #e2bcc6; }
+.christmas-bar.level-3 .christmas-bar__fill { background: #c88896; }
+.christmas-bar.level-4 .christmas-bar__fill { background: var(--christmas-accent); }
+
+/* 예약·대기 두 칸 */
+.christmas-lists {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px;
+}
+.christmas-table__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+.christmas-table__title { margin: 0; font-size: 22px; font-weight: 600; }
+.christmas-table__count { color: var(--christmas-muted); font-weight: 400; }
+.christmas-table__tools { display: flex; align-items: center; gap: 8px; }
+.christmas-sort { display: inline-flex; gap: 8px; }
+.christmas-sort__option {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--christmas-muted);
+    font: inherit;
+    font-size: 14px;
+}
+.christmas-sort__option[aria-pressed="true"] { color: #333; font-weight: 600; }
+.christmas-add {
+    width: 40px;
+    height: 40px;
+    border: 1.5px solid var(--christmas-line);
+    border-radius: 10px;
+    background: #fff;
+    color: #333;
+    font-size: 22px;
+    line-height: 1;
+}
+
+.christmas-row {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr) 40px 92px 36px 60px;
+    gap: 8px;
+    align-items: center;
+    min-height: 56px;
+    border-bottom: 1px solid var(--christmas-line);
+    font-size: 17px;
+    text-align: center;
+}
+.christmas-row--head {
+    min-height: 32px;
+    font-size: 13px;
+    color: var(--christmas-muted);
+}
+.christmas-row__time { font-weight: 600; font-variant-numeric: tabular-nums; }
+.christmas-row__flavor { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.christmas-row__paid.is-unpaid,
+.christmas-row__size { color: var(--christmas-accent); font-weight: 600; }
+.christmas-row__paid.is-paid { color: var(--christmas-muted); }
+.christmas-row__phone { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.christmas-row__action { display: flex; justify-content: flex-end; }
+.christmas-row__btn {
+    padding: 8px 12px;
+    border: 0;
+    border-radius: 10px;
+    background: #efece6;
+    color: #333;
+    font: inherit;
+    font-size: 14px;
+    white-space: nowrap;
+}
+.christmas-row__done { font-size: 14px; color: var(--christmas-muted); white-space: nowrap; }
+
+/* 픽업완료: 흐리게 + 시간·맛 취소선 */
+.christmas-row.is-picked { color: var(--christmas-muted); }
+.christmas-row.is-picked .christmas-row__time,
+.christmas-row.is-picked .christmas-row__flavor { text-decoration: line-through; }
+.christmas-row.is-picked .christmas-row__paid,
+.christmas-row.is-picked .christmas-row__size { color: var(--christmas-muted); }
+
+.christmas-table__empty { margin: 16px 0; color: var(--christmas-muted); font-size: 14px; }
+
+/* 다음 단계 전까지 누를 수 없는 버튼 */
+.christmas-view button:disabled { cursor: not-allowed; }
+.christmas-add:disabled,
+.christmas-row__btn:disabled { opacity: .55; }
+
+@media (width < 760px) {
+    .christmas-top { flex-direction: column; align-items: stretch; }
+    .christmas-chart { flex-basis: auto; }
+    .christmas-lists { grid-template-columns: minmax(0, 1fr); }
+}
