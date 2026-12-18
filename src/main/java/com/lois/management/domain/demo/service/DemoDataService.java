@@ -536,7 +536,7 @@ public class DemoDataService {
 
         DemoData data = new DemoData();
         data.cakes.add(cake(1L, "가나슈", "GANACHE"));
-        data.cakes.add(cake(2L, "모카", "MOKA"));
+        data.cakes.add(cake(2L, "모카", "MOCHA"));
         data.cakes.add(cake(3L, "바닐라", "VANILLA"));
         data.cakes.add(cake(4L, "레몬", "LEMON"));
         data.cakes.add(cake(5L, "딸기", "STRAWBERRY"));

@@ -111,7 +111,6 @@
 .cake-production [data-flavor-code="FIG"],
 .cake-production [data-flavor="무화과"] { --cake-color: #a65674; --cake-ink: #fff5f8; }
 .cake-production [data-flavor-code="FIG_CHOCOLATE"] { --cake-color: #5e3040; --cake-ink: #fff5f8; }
-.cake-production [data-flavor-code="MOKA"],
 .cake-production [data-flavor-code="MOCHA"],
 .cake-production [data-flavor="모카"] { --cake-color: #b08560; --cake-ink: #1f140b; }
 .cake-production [data-flavor-code="LEMON"],
