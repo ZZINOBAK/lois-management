@@ -174,6 +174,7 @@ function isDashboardBusy() {
     if (inFlightRequests > 0) return true
     if (document.getElementById('confirm-modal')?.classList.contains('hidden') === false) return true
     if (document.getElementById('date-popover')?.classList.contains('hidden') === false) return true
+    if (document.querySelector('[data-christmas-edit-dialog]')?.open) return true
     return Boolean(document.querySelector('[data-pickup-cancel-dialog]')?.open)
 }
 
@@ -201,3 +202,29 @@ document.body.addEventListener('htmx:afterSwap', (e) => {
 })
 
 document.addEventListener('sse:changed', refreshDashboardFromSse)
+
+
+// 크리스마스 수정 창: 서버가 채운 창 내용을 받으면 열고, 닫기 버튼으로 닫는다.
+// 저장·삭제가 성공하면 #list(크리스마스 화면)가 통째로 바뀌면서 창도 함께 사라진다.
+document.body.addEventListener('htmx:afterSwap', (e) => {
+    if (e.detail.target?.id === 'christmas-edit-dialog') e.detail.target.showModal()
+})
+
+document.body.addEventListener('click', (e) => {
+    if (e.target.closest('[data-christmas-edit-close]')) e.target.closest('dialog')?.close()
+})
+
+// 저장·삭제가 실패하면 창 안에 안내를 보여 준다. (창이 화면 맨 위에 떠 있어 기존 토스트는 가려진다)
+document.body.addEventListener('htmx:responseError', (e) => {
+    const form = e.detail.elt?.closest('.christmas-edit')
+    if (!form) return
+    const message = form.querySelector('[data-christmas-edit-error]')
+    const status = e.detail.xhr.status
+    const deleting = String(e.detail.requestConfig?.verb || '').toLowerCase() === 'delete'
+    message.textContent =
+        status === 409 ? (deleting ? '픽업 취소 후 삭제할 수 있어요.' : '예약 상태가 바뀌었어요. 창을 닫고 화면을 확인해 주세요.') :
+        status === 400 ? '입력한 값을 확인해 주세요.' :
+        status === 404 ? '예약을 찾을 수 없어요. 이미 삭제되었을 수 있어요.' :
+        '처리하지 못했어요. 잠시 후 다시 시도해 주세요.'
+    message.hidden = false
+})

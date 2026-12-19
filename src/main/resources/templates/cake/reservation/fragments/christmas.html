@@ -38,9 +38,19 @@
         <section th:replace="~{cake/reservation/fragments/christmas :: christmasTable(title='예약', rows=${reservations}, waiting=false, sort=${reservedSort})}"></section>
         <section th:replace="~{cake/reservation/fragments/christmas :: christmasTable(title='대기', rows=${waitings}, waiting=true, sort=${waitingSort})}"></section>
     </div>
+
+    <!-- 수정 창 저장·삭제 후 같은 날짜·정렬로 돌아오기 위한 현재 화면 값 -->
+    <div id="christmas-state" hidden>
+        <input type="hidden" name="date" th:value="${selectedDate}">
+        <input type="hidden" name="reservedSort" th:value="${reservedSort}">
+        <input type="hidden" name="waitingSort" th:value="${waitingSort}">
+    </div>
+
+    <!-- 수정 창: 수정 버튼을 누르면 서버가 채운 christmasEdit 조각이 들어온다 -->
+    <dialog id="christmas-edit-dialog" class="christmas-edit-dialog" data-christmas-edit-dialog aria-label="예약 수정"></dialog>
 </section>
 
-<!-- 예약·대기 공통 표 (열 구조 동일). 추가·행 버튼은 다음 단계 전까지 누를 수 없다 -->
+<!-- 예약·대기 공통 표 (열 구조 동일). 추가 버튼과 대기 칸 예약 버튼은 다음 단계 전까지 누를 수 없다 -->
 <!-- 정렬 버튼은 이 칸의 정렬만 바꾸고, 다른 칸의 정렬과 날짜는 그대로 넘긴다 -->
 <section th:fragment="christmasTable(title, rows, waiting, sort)" class="christmas-table">
     <header class="christmas-table__head">
@@ -93,11 +103,72 @@
         <span class="christmas-row__size" th:text="${r.cakeSize == 1} ? '1호' : ''"></span>
         <span class="christmas-row__action">
             <span th:if="${picked}" class="christmas-row__done">✓ 완료</span>
-            <button th:unless="${picked}" type="button" class="christmas-row__btn" disabled
-                    th:text="${waiting} ? '예약' : '픽업'">픽업</button>
+            <button th:unless="${waiting}" type="button" class="christmas-row__btn christmas-row__btn--edit"
+                    th:hx-get="@{/reservations/{id}/christmas-edit(id=${r.id})}"
+                    hx-target="#christmas-edit-dialog" hx-swap="innerHTML">수정</button>
+            <button th:if="${waiting}" type="button" class="christmas-row__btn" disabled>예약</button>
         </span>
     </div>
 </section>
+
+<!-- 수정 창 내용: 정보와 상태를 저장 버튼으로 한 번에 반영한다. 맛은 수정하지 않는다 -->
+<form th:fragment="christmasEdit" class="christmas-edit"
+      th:with="picked=${r.status == 'PICKED_UP'}"
+      th:hx-patch="@{/reservations/{id}/christmas(id=${r.id})}"
+      hx-target="#list" hx-swap="innerHTML" hx-include="#christmas-state">
+    <header class="christmas-edit__head">
+        <h2 class="christmas-edit__title">예약 수정</h2>
+        <span class="christmas-edit__flavor" th:text="${r.cakeFlavor}">가나슈</span>
+    </header>
+
+    <div class="christmas-edit__fields">
+        <label class="christmas-edit__field">
+            <span>날짜</span>
+            <input type="date" name="resDate" required th:value="${r.resDate}">
+        </label>
+        <label class="christmas-edit__field">
+            <span>시간</span>
+            <input type="time" name="resTime" required th:value="${#temporals.format(r.resTime, 'HH:mm')}">
+        </label>
+        <label class="christmas-edit__field">
+            <span>호수</span>
+            <input type="number" name="cakeSize" min="1" required th:value="${r.cakeSize}">
+        </label>
+        <label class="christmas-edit__field">
+            <span>연락처</span>
+            <input type="tel" name="contact" minlength="4" th:value="${r.contact}" placeholder="010-0000-0000">
+        </label>
+        <fieldset class="christmas-edit__choice">
+            <legend>결제</legend>
+            <label><input type="radio" name="paid" value="true" th:checked="${r.paid}"> 결O</label>
+            <label><input type="radio" name="paid" value="false" th:checked="${r.paid == null or !r.paid}"> 결X</label>
+        </fieldset>
+        <fieldset class="christmas-edit__choice">
+            <legend>상태</legend>
+            <label><input type="radio" name="status" value="RESERVED" th:checked="${!picked}"> 예약</label>
+            <label><input type="radio" name="status" value="PICKED_UP" th:checked="${picked}"> 픽업</label>
+        </fieldset>
+        <label class="christmas-edit__field christmas-edit__field--wide">
+            <span>메모</span>
+            <textarea name="note" rows="3" th:text="${r.note}"></textarea>
+        </label>
+    </div>
+
+    <p class="christmas-edit__error" data-christmas-edit-error role="alert" hidden></p>
+
+    <footer class="christmas-edit__actions">
+        <div class="christmas-edit__delete">
+            <button type="button" class="christmas-edit__btn christmas-edit__btn--danger"
+                    th:disabled="${picked}"
+                    th:hx-delete="@{/reservations/{id}/christmas(id=${r.id})}"
+                    hx-target="#list" hx-swap="innerHTML" hx-include="#christmas-state"
+                    hx-confirm="이 예약을 삭제할까요?">삭제</button>
+            <span th:if="${picked}" class="christmas-edit__hint">픽업 취소 후 삭제할 수 있어요.</span>
+        </div>
+        <button type="button" class="christmas-edit__btn" data-christmas-edit-close>닫기</button>
+        <button type="submit" class="christmas-edit__btn christmas-edit__btn--primary">저장</button>
+    </footer>
+</form>
 
 </body>
 </html>

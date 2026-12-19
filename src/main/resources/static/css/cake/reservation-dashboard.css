@@ -713,7 +713,7 @@
 
 .christmas-row {
     display: grid;
-    grid-template-columns: 52px minmax(0, 1fr) 40px 92px 36px 60px;
+    grid-template-columns: 52px minmax(0, 1fr) 40px 88px 32px 86px;
     gap: 8px;
     align-items: center;
     min-height: 56px;
@@ -732,7 +732,7 @@
 .christmas-row__size { color: var(--christmas-accent); font-weight: 600; }
 .christmas-row__paid.is-paid { color: var(--christmas-muted); }
 .christmas-row__phone { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.christmas-row__action { display: flex; justify-content: flex-end; }
+.christmas-row__action { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
 .christmas-row__btn {
     padding: 8px 12px;
     border: 0;
@@ -743,14 +743,15 @@
     font-size: 14px;
     white-space: nowrap;
 }
-.christmas-row__done { font-size: 14px; color: var(--christmas-muted); white-space: nowrap; }
+.christmas-row__done { font-size: 12px; color: var(--christmas-muted); white-space: nowrap; }
+.christmas-row__btn--edit { padding: 8px 10px; cursor: pointer; }
 
 /* 픽업완료: 흐리게 + 시간·맛 취소선 */
-.christmas-row.is-picked { color: var(--christmas-muted); }
-.christmas-row.is-picked .christmas-row__time,
-.christmas-row.is-picked .christmas-row__flavor { text-decoration: line-through; }
-.christmas-row.is-picked .christmas-row__paid,
-.christmas-row.is-picked .christmas-row__size { color: var(--christmas-muted); }
+/* 픽업완료: 시간~호수 칸만 흐리게 + 취소선 (수정 버튼은 그대로) */
+.christmas-row.is-picked > span:not(.christmas-row__action) {
+    color: var(--christmas-muted);
+    text-decoration: line-through;
+}
 
 .christmas-table__empty { margin: 16px 0; color: var(--christmas-muted); font-size: 14px; }
 
@@ -764,3 +765,50 @@
     .christmas-chart { flex-basis: auto; }
     .christmas-lists { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ===== 크리스마스 수정 창 ===== */
+.christmas-edit-dialog {
+    width: min(480px, calc(100vw - 32px));
+    padding: 0;
+    border: 0;
+    border-radius: 16px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, .18);
+}
+.christmas-edit-dialog::backdrop { background: rgba(0, 0, 0, .35); }
+.christmas-edit { display: flex; flex-direction: column; gap: 16px; padding: 22px; }
+.christmas-edit__head { display: flex; align-items: baseline; gap: 10px; }
+.christmas-edit__title { margin: 0; font-size: 20px; }
+.christmas-edit__flavor { color: var(--christmas-accent, #702440); font-weight: 600; }
+.christmas-edit__fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
+.christmas-edit__field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #666; }
+.christmas-edit__field--wide { grid-column: 1 / -1; }
+.christmas-edit__field input,
+.christmas-edit__field textarea {
+    padding: 8px 10px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font: inherit;
+    font-size: 15px;
+    color: #333;
+}
+.christmas-edit__field textarea { resize: vertical; }
+.christmas-edit__choice { margin: 0; padding: 0; border: 0; font-size: 15px; }
+.christmas-edit__choice legend { float: left; width: 100%; margin-bottom: 4px; font-size: 13px; color: #666; }
+.christmas-edit__choice label { display: inline-flex; align-items: center; gap: 4px; margin-right: 16px; white-space: nowrap; }
+.christmas-edit__error { margin: 0; color: #b3261e; font-size: 14px; }
+.christmas-edit__actions { display: flex; align-items: center; gap: 8px; }
+.christmas-edit__delete { display: flex; align-items: center; gap: 8px; margin-right: auto; }
+.christmas-edit__hint { font-size: 12px; color: #888; }
+.christmas-edit__btn {
+    padding: 8px 16px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    background: #fff;
+    color: #333;
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+}
+.christmas-edit__btn--primary { border-color: #702440; background: #702440; color: #fff; }
+.christmas-edit__btn--danger { border-color: #e3b5b5; color: #b3261e; }
+.christmas-edit__btn:disabled { opacity: .45; cursor: not-allowed; }

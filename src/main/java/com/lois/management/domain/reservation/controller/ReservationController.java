@@ -152,7 +152,58 @@ public class ReservationController {
                                 @RequestParam(name = "reservedSort", defaultValue = "created") String reservedSort,
                                 @RequestParam(name = "waitingSort", defaultValue = "created") String waitingSort,
                                 Model model) {
-        // 정렬값은 pickup이면 픽업순, 그 외에는 모두 등록순
+        addChristmasModel(model, date, reservedSort, waitingSort);
+        return "cake/reservation/fragments/christmas :: christmas";
+    }
+
+    @GetMapping("/{id}/christmas-edit") // 크리스마스 화면 수정 창
+    public String showChristmasEdit(@PathVariable("id") Long id, Model model) {
+        model.addAttribute("r", reservationService.findById(id));
+        return "cake/reservation/fragments/christmas :: christmasEdit";
+    }
+
+    @PatchMapping("/{id}/christmas") // 크리스마스 수정 창 저장 (정보 + 상태), 저장 후 크리스마스 화면 유지
+    public String updateChristmas(@PathVariable("id") Long id,
+                                  @RequestParam("resDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate resDate,
+                                  @RequestParam("resTime") @DateTimeFormat(pattern = "HH:mm") LocalTime resTime,
+                                  @RequestParam("cakeSize") int cakeSize,
+                                  @RequestParam(name = "contact", required = false) String contact,
+                                  @RequestParam("paid") boolean paid,
+                                  @RequestParam(name = "note", required = false) String note,
+                                  @RequestParam("status") String status,
+                                  @RequestParam(name = "date", required = false)
+                                  @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+                                  @RequestParam(name = "reservedSort", defaultValue = "created") String reservedSort,
+                                  @RequestParam(name = "waitingSort", defaultValue = "created") String waitingSort,
+                                  Model model) {
+        Reservation reservation = new Reservation();
+        reservation.setResDate(resDate);
+        reservation.setResTime(resTime);
+        reservation.setCakeSize(cakeSize);
+        reservation.setContact(contact);
+        reservation.setPaid(paid);
+        reservation.setNote(note);
+        reservationService.updateChristmas(id, reservation, status);
+
+        addChristmasModel(model, date, reservedSort, waitingSort);
+        return "cake/reservation/fragments/christmas :: christmas";
+    }
+
+    @DeleteMapping("/{id}/christmas") // 크리스마스 수정 창 삭제, 삭제 후 크리스마스 화면 유지
+    public String deleteChristmas(@PathVariable("id") Long id,
+                                  @RequestParam(name = "date", required = false)
+                                  @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+                                  @RequestParam(name = "reservedSort", defaultValue = "created") String reservedSort,
+                                  @RequestParam(name = "waitingSort", defaultValue = "created") String waitingSort,
+                                  Model model) {
+        reservationService.deleteChristmas(id);
+
+        addChristmasModel(model, date, reservedSort, waitingSort);
+        return "cake/reservation/fragments/christmas :: christmas";
+    }
+
+    // 크리스마스 화면 모델: 날짜 버튼·그래프·예약/대기 목록. 정렬값은 pickup이면 픽업순, 그 외에는 등록순
+    private void addChristmasModel(Model model, LocalDate date, String reservedSort, String waitingSort) {
         boolean reservedPickupOrder = "pickup".equals(reservedSort);
         boolean waitingPickupOrder = "pickup".equals(waitingSort);
         Map<LocalDate, Map<Integer, Integer>> christmasCounts = reservationService.countChristmasByDateAndHour();
@@ -164,8 +215,6 @@ public class ReservationController {
         model.addAttribute("waitingSort", waitingPickupOrder ? "pickup" : "created");
         model.addAttribute("reservations", reservationService.findChristmasList(selectedDate, false, reservedPickupOrder));
         model.addAttribute("waitings", reservationService.findChristmasList(selectedDate, true, waitingPickupOrder));
-
-        return "cake/reservation/fragments/christmas :: christmas";
     }
 
     public List<Reservation> findAll(ReservationPageReq pageRequest) { //케이크 예약 전체 조회

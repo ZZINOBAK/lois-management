@@ -270,6 +270,58 @@ class ReservationControllerTest {
     }
 
     @Test
+    void 크리스마스_수정창은_예약을_조회해_보여준다() throws Exception {
+        // given
+        when(reservationService.findById(1L)).thenReturn(christmasReservation(1L, "RESERVED"));
+
+        // when
+        mockMvc.perform(get("/reservations/1/christmas-edit").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk());
+
+        // then
+        verify(reservationService).findById(1L);
+    }
+
+    @Test
+    void 크리스마스_수정은_정보와_상태를_저장하고_같은_날짜로_돌아온다() throws Exception {
+        // given
+        LocalDate christmasEve = LocalDate.of(christmasYear(), 12, 24);
+        when(reservationService.countChristmasByDateAndHour()).thenReturn(christmasCounts());
+        when(reservationService.selectChristmasDate(christmasEve)).thenReturn(christmasEve);
+
+        // when
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/reservations/1/christmas")
+                        .param("resDate", christmasEve.toString()).param("resTime", "11:30")
+                        .param("cakeSize", "2").param("contact", "010-1234-5678")
+                        .param("paid", "true").param("note", "").param("status", "PICKED_UP")
+                        .param("date", christmasEve.toString())
+                        .with(user("admin").roles("ADMIN")).with(csrf()))
+                .andExpect(status().isOk());
+
+        // then
+        verify(reservationService).updateChristmas(eq(1L), any(Reservation.class), eq("PICKED_UP"));
+        verify(reservationService).findChristmasList(christmasEve, false, false);
+    }
+
+    @Test
+    void 크리스마스_삭제는_삭제하고_같은_날짜로_돌아온다() throws Exception {
+        // given
+        LocalDate christmasEve = LocalDate.of(christmasYear(), 12, 24);
+        when(reservationService.countChristmasByDateAndHour()).thenReturn(christmasCounts());
+        when(reservationService.selectChristmasDate(christmasEve)).thenReturn(christmasEve);
+
+        // when
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/reservations/1/christmas")
+                        .param("date", christmasEve.toString())
+                        .with(user("admin").roles("ADMIN")).with(csrf()))
+                .andExpect(status().isOk());
+
+        // then
+        verify(reservationService).deleteChristmas(1L);
+        verify(reservationService).findChristmasList(christmasEve, false, false);
+    }
+
+    @Test
     void 대시보드에_크리스마스_탭이_있다() throws Exception {
         // when
         String html = mockMvc.perform(get("/reservations").with(user("admin").roles("ADMIN")))

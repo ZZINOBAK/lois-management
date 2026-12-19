@@ -394,6 +394,45 @@ public class ReservationService {
         return reservationMapper.findChristmasList(date, waiting, pickupOrder);
     }
 
+    // 크리스마스 수정 창 저장: 정보 수정과 상태 변경(예약↔픽업)을 한 트랜잭션으로 처리한다.
+    // 픽업→예약은 취소 이유 없이 실수 정정(MISTAKE)으로 처리한다.
+    @Transactional
+    public void updateChristmas(Long id, Reservation reservation, String status) {
+        if (!"RESERVED".equals(status) && !"PICKED_UP".equals(status)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "알 수 없는 예약 상태입니다.");
+        }
+        Reservation current = reservationMapper.findById(id);
+        if (current == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "예약을 찾을 수 없습니다.");
+        }
+        // 연락처를 비워 두면 기존 연락처를 그대로 둔다 (update는 null인 값을 바꾸지 않음)
+        if (reservation.getContact() != null && reservation.getContact().isBlank()) {
+            reservation.setContact(null);
+        }
+        update(id, reservation);
+
+        if (status.equals(current.getStatus())) {
+            return;
+        }
+        if ("PICKED_UP".equals(status)) {
+            pickup(id);
+        } else {
+            cancelPickup(id, "MISTAKE");
+        }
+    }
+
+    // 크리스마스 수정 창 삭제: 픽업완료 예약은 픽업 이력이 남아 있어 삭제하지 않는다.
+    public void deleteChristmas(Long id) {
+        Reservation reservation = reservationMapper.findById(id);
+        if (reservation == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "예약을 찾을 수 없습니다.");
+        }
+        if ("PICKED_UP".equals(reservation.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "픽업 취소 후 삭제할 수 있어요.");
+        }
+        delete(id);
+    }
+
     // 크리스마스 3일의 시간별(9~19시) 예약 수. 예약이 없는 시간은 0
     public Map<LocalDate, Map<Integer, Integer>> countChristmasByDateAndHour() {
         List<LocalDate> dates = christmasDates();

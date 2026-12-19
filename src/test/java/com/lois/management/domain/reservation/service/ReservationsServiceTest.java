@@ -632,6 +632,85 @@ class ReservationsServiceTest {
     }
 
     @Test
+    void 크리스마스수정시_예약을_픽업으로_바꾸면_픽업처리한다() {
+        // given
+        when(reservationMapper.findById(7L)).thenReturn(pickupReservation("RESERVED"));
+        when(reservationMapper.findByIdForUpdate(7L)).thenReturn(pickupReservation("RESERVED"));
+        when(cakeStockMapper.findQuantityForUpdate(3L, 2)).thenReturn(0);
+        when(reservationMapper.changeStatus(7L, "RESERVED", "PICKED_UP")).thenReturn(1);
+        when(cakeMovementMapper.insertPickupMovement(eq(3L), eq(2), eq("PICKED_UP"),
+                eq(false), eq(7L), anyString(), isNull())).thenReturn(1);
+
+        // when
+        reservationService.updateChristmas(7L, new Reservation(), "PICKED_UP");
+
+        // then
+        verify(reservationMapper).changeStatus(7L, "RESERVED", "PICKED_UP");
+    }
+
+    @Test
+    void 크리스마스수정시_픽업을_예약으로_바꾸면_실수로_픽업취소한다() {
+        // given
+        when(reservationMapper.findById(7L)).thenReturn(pickupReservation("PICKED_UP"));
+        when(reservationMapper.findByIdForUpdate(7L)).thenReturn(pickupReservation("PICKED_UP"));
+        when(cakeMovementMapper.findLatestPickupMovementForUpdate(7L)).thenReturn(pickupMovement("PICKED_UP", false));
+        when(reservationMapper.changeStatus(7L, "PICKED_UP", "RESERVED")).thenReturn(1);
+        when(cakeMovementMapper.insertPickupMovement(eq(3L), eq(2), eq("UNDO_PICKED_UP"),
+                eq(false), eq(7L), anyString(), eq("아직 픽업 전이에요"))).thenReturn(1);
+
+        // when
+        reservationService.updateChristmas(7L, new Reservation(), "RESERVED");
+
+        // then: 실수 정정(MISTAKE) 이력 메모로 저장된다
+        verify(cakeMovementMapper).insertPickupMovement(eq(3L), eq(2), eq("UNDO_PICKED_UP"),
+                eq(false), eq(7L), anyString(), eq("아직 픽업 전이에요"));
+    }
+
+    @Test
+    void 크리스마스수정시_상태가_같으면_상태처리를_하지_않는다() {
+        // given
+        Reservation reservation = new Reservation();
+        when(reservationMapper.findById(7L)).thenReturn(pickupReservation("RESERVED"));
+
+        // when
+        reservationService.updateChristmas(7L, reservation, "RESERVED");
+
+        // then
+        verify(reservationMapper).update(7L, reservation);
+        verify(reservationMapper, never()).findByIdForUpdate(anyLong());
+    }
+
+    @Test
+    void 크리스마스수정시_알수없는_상태면_예외가_발생한다() {
+        // when & then
+        assertThatThrownBy(() -> reservationService.updateChristmas(7L, new Reservation(), "WAITING"))
+                .isInstanceOf(ResponseStatusException.class);
+    }
+
+    @Test
+    void 크리스마스삭제시_픽업완료면_예외가_발생한다() {
+        // given
+        when(reservationMapper.findById(7L)).thenReturn(pickupReservation("PICKED_UP"));
+
+        // when & then
+        assertThatThrownBy(() -> reservationService.deleteChristmas(7L))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
+    }
+
+    @Test
+    void 크리스마스삭제시_예약완료면_삭제한다() {
+        // given
+        when(reservationMapper.findById(7L)).thenReturn(pickupReservation("RESERVED"));
+
+        // when
+        reservationService.deleteChristmas(7L);
+
+        // then
+        verify(reservationMapper).delete(7L);
+    }
+
+    @Test
     void 예약이면_RESERVED와_PICKED_UP만_조회한다() throws Exception {
         // when
         String sql = mapperSql("findChristmasList", Map.of("date", LocalDate.of(2026, 12, 24), "waiting", false));
