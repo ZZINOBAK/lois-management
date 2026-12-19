@@ -344,7 +344,7 @@
         GROUP BY res_date, res_time
     </select>
 
-    <!-- 크리스마스 예약 목록: 예약(예약완료·픽업완료) 또는 대기, 현장판매 제외, 등록순 -->
+    <!-- 크리스마스 예약 목록: 예약(예약완료·픽업완료) 또는 대기, 현장판매 제외, 등록순 또는 픽업순 -->
     <select id="findChristmasList" resultType="Reservation">
         SELECT
         r.*,
@@ -361,7 +361,14 @@
             </otherwise>
         </choose>
         AND (r.contact IS NULL OR r.contact != 'ON_SITE')
-        ORDER BY r.created_at ASC, r.id ASC
+        <choose>
+            <when test="pickupOrder">
+                ORDER BY r.res_time ASC, r.created_at ASC, r.id ASC
+            </when>
+            <otherwise>
+                ORDER BY r.created_at ASC, r.id ASC
+            </otherwise>
+        </choose>
     </select>
 
     <!-- 크리스마스 시간별 예약 수: 예약완료·픽업완료만, 현장판매 제외, 1시간 단위 -->

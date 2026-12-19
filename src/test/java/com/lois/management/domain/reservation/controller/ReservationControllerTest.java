@@ -236,9 +236,9 @@ class ReservationControllerTest {
         LocalDate christmasEve = LocalDate.of(christmasYear(), 12, 24);
         when(reservationService.countChristmasByDateAndHour()).thenReturn(christmasCounts());
         when(reservationService.selectChristmasDate(christmasEve)).thenReturn(christmasEve);
-        when(reservationService.findChristmasList(christmasEve, false))
+        when(reservationService.findChristmasList(christmasEve, false, false))
                 .thenReturn(List.of(christmasReservation(1L, "RESERVED")));
-        when(reservationService.findChristmasList(christmasEve, true))
+        when(reservationService.findChristmasList(christmasEve, true, false))
                 .thenReturn(List.of(christmasReservation(2L, "WAITING")));
 
         // when
@@ -247,8 +247,26 @@ class ReservationControllerTest {
                 .andExpect(status().isOk());
 
         // then
-        verify(reservationService).findChristmasList(christmasEve, false);
-        verify(reservationService).findChristmasList(christmasEve, true);
+        verify(reservationService).findChristmasList(christmasEve, false, false);
+        verify(reservationService).findChristmasList(christmasEve, true, false);
+    }
+
+    @Test
+    void 크리스마스_화면은_예약만_픽업순이면_대기는_등록순으로_조회한다() throws Exception {
+        // given
+        LocalDate christmasEve = LocalDate.of(christmasYear(), 12, 24);
+        when(reservationService.countChristmasByDateAndHour()).thenReturn(christmasCounts());
+        when(reservationService.selectChristmasDate(christmasEve)).thenReturn(christmasEve);
+
+        // when
+        mockMvc.perform(get("/reservations/christmas").param("date", christmasEve.toString())
+                        .param("reservedSort", "pickup")
+                        .with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk());
+
+        // then
+        verify(reservationService).findChristmasList(christmasEve, false, true);
+        verify(reservationService).findChristmasList(christmasEve, true, false);
     }
 
     @Test

@@ -697,6 +697,7 @@
     color: var(--christmas-muted);
     font: inherit;
     font-size: 14px;
+    cursor: pointer;
 }
 .christmas-sort__option[aria-pressed="true"] { color: #333; font-weight: 600; }
 .christmas-add {

@@ -389,8 +389,9 @@ public class ReservationService {
     }
 
     // 크리스마스 예약 화면: waiting이 false면 예약(예약완료·픽업완료), true면 대기 목록
-    public List<Reservation> findChristmasList(LocalDate date, boolean waiting) {
-        return reservationMapper.findChristmasList(date, waiting);
+    // pickupOrder가 true면 픽업 시간순, false면 등록순
+    public List<Reservation> findChristmasList(LocalDate date, boolean waiting, boolean pickupOrder) {
+        return reservationMapper.findChristmasList(date, waiting, pickupOrder);
     }
 
     // 크리스마스 3일의 시간별(9~19시) 예약 수. 예약이 없는 시간은 0

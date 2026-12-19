@@ -652,10 +652,21 @@ class ReservationsServiceTest {
     @Test
     void 크리스마스_목록은_등록순으로_정렬한다() throws Exception {
         // when
-        String sql = mapperSql("findChristmasList", Map.of("date", LocalDate.of(2026, 12, 24), "waiting", false));
+        String sql = mapperSql("findChristmasList",
+                Map.of("date", LocalDate.of(2026, 12, 24), "waiting", false, "pickupOrder", false));
 
         // then
         assertThat(sql).endsWith("ORDER BY r.created_at ASC, r.id ASC");
+    }
+
+    @Test
+    void 크리스마스_목록은_픽업순이면_시간순으로_정렬한다() throws Exception {
+        // when
+        String sql = mapperSql("findChristmasList",
+                Map.of("date", LocalDate.of(2026, 12, 24), "waiting", false, "pickupOrder", true));
+
+        // then
+        assertThat(sql).endsWith("ORDER BY r.res_time ASC, r.created_at ASC, r.id ASC");
     }
 
     @Test

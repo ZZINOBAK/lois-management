@@ -149,14 +149,21 @@ public class ReservationController {
     @GetMapping("/christmas") // 크리스마스 예약 화면 (12/23~25 날짜 버튼, 시간별 그래프, 예약·대기 목록)
     public String showChristmas(@RequestParam(name = "date", required = false)
                                 @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+                                @RequestParam(name = "reservedSort", defaultValue = "created") String reservedSort,
+                                @RequestParam(name = "waitingSort", defaultValue = "created") String waitingSort,
                                 Model model) {
+        // 정렬값은 pickup이면 픽업순, 그 외에는 모두 등록순
+        boolean reservedPickupOrder = "pickup".equals(reservedSort);
+        boolean waitingPickupOrder = "pickup".equals(waitingSort);
         Map<LocalDate, Map<Integer, Integer>> christmasCounts = reservationService.countChristmasByDateAndHour();
         LocalDate selectedDate = reservationService.selectChristmasDate(date);
 
         model.addAttribute("christmasCounts", christmasCounts);
         model.addAttribute("selectedDate", selectedDate);
-        model.addAttribute("reservations", reservationService.findChristmasList(selectedDate, false));
-        model.addAttribute("waitings", reservationService.findChristmasList(selectedDate, true));
+        model.addAttribute("reservedSort", reservedPickupOrder ? "pickup" : "created");
+        model.addAttribute("waitingSort", waitingPickupOrder ? "pickup" : "created");
+        model.addAttribute("reservations", reservationService.findChristmasList(selectedDate, false, reservedPickupOrder));
+        model.addAttribute("waitings", reservationService.findChristmasList(selectedDate, true, waitingPickupOrder));
 
         return "cake/reservation/fragments/christmas :: christmas";
     }

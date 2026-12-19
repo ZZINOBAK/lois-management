@@ -11,7 +11,7 @@
                     th:each="entry : ${christmasCounts}"
                     th:classappend="${entry.key == selectedDate} ? ' is-selected' : ''"
                     th:attr="aria-pressed=${entry.key == selectedDate}"
-                    th:hx-get="@{/reservations/christmas(date=${entry.key})}"
+                    th:hx-get="@{/reservations/christmas(date=${entry.key}, reservedSort=${reservedSort}, waitingSort=${waitingSort})}"
                     hx-target="#list" hx-swap="innerHTML">
                 <strong th:text="${entry.key.dayOfMonth}">24</strong>
                 <span th:text="|${#aggregates.sum(entry.value.values())}건|">0건</span>
@@ -35,13 +35,14 @@
     </div>
 
     <div class="christmas-lists">
-        <section th:replace="~{cake/reservation/fragments/christmas :: christmasTable(title='예약', rows=${reservations}, waiting=false)}"></section>
-        <section th:replace="~{cake/reservation/fragments/christmas :: christmasTable(title='대기', rows=${waitings}, waiting=true)}"></section>
+        <section th:replace="~{cake/reservation/fragments/christmas :: christmasTable(title='예약', rows=${reservations}, waiting=false, sort=${reservedSort})}"></section>
+        <section th:replace="~{cake/reservation/fragments/christmas :: christmasTable(title='대기', rows=${waitings}, waiting=true, sort=${waitingSort})}"></section>
     </div>
 </section>
 
-<!-- 예약·대기 공통 표 (열 구조 동일). 정렬·추가·행 버튼은 다음 단계 전까지 누를 수 없다 -->
-<section th:fragment="christmasTable(title, rows, waiting)" class="christmas-table">
+<!-- 예약·대기 공통 표 (열 구조 동일). 추가·행 버튼은 다음 단계 전까지 누를 수 없다 -->
+<!-- 정렬 버튼은 이 칸의 정렬만 바꾸고, 다른 칸의 정렬과 날짜는 그대로 넘긴다 -->
+<section th:fragment="christmasTable(title, rows, waiting, sort)" class="christmas-table">
     <header class="christmas-table__head">
         <h3 class="christmas-table__title">
             <span th:text="${title}">예약</span>
@@ -49,8 +50,18 @@
         </h3>
         <div class="christmas-table__tools">
             <span class="christmas-sort" role="group" aria-label="정렬">
-                <button type="button" class="christmas-sort__option" aria-pressed="true" disabled>등록순</button>
-                <button type="button" class="christmas-sort__option" aria-pressed="false" disabled>픽업순</button>
+                <button type="button" class="christmas-sort__option"
+                        th:attr="aria-pressed=${sort != 'pickup'}"
+                        th:hx-get="${waiting}
+                            ? @{/reservations/christmas(date=${selectedDate}, reservedSort=${reservedSort}, waitingSort='created')}
+                            : @{/reservations/christmas(date=${selectedDate}, reservedSort='created', waitingSort=${waitingSort})}"
+                        hx-target="#list" hx-swap="innerHTML">등록순</button>
+                <button type="button" class="christmas-sort__option"
+                        th:attr="aria-pressed=${sort == 'pickup'}"
+                        th:hx-get="${waiting}
+                            ? @{/reservations/christmas(date=${selectedDate}, reservedSort=${reservedSort}, waitingSort='pickup')}
+                            : @{/reservations/christmas(date=${selectedDate}, reservedSort='pickup', waitingSort=${waitingSort})}"
+                        hx-target="#list" hx-swap="innerHTML">픽업순</button>
             </span>
             <button type="button" class="christmas-add" disabled th:attr="aria-label=|${title} 추가|">+</button>
         </div>
