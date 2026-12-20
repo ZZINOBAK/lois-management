@@ -53,8 +53,9 @@ public class ReservationService {
 
         log.info("현재 적용된 리미터 구현체 = {}", reservationConcurrencyGuard.getClass().getSimpleName());
 
-        if (!reservationConcurrencyGuard.tryAcquireSlot(reservation.getResDate(),
-                reservation.getResTime())) {
+        // 대기는 예약 한도가 찼을 때 받는 것이라 한도를 검사하지 않는다
+        if (!"WAITING".equals(reservation.getStatus())
+                && !reservationConcurrencyGuard.tryAcquireSlot(reservation.getResDate(), reservation.getResTime())) {
             throw new IllegalArgumentException("예약 가능 수량을 초과했습니다.");
         }
 
@@ -63,6 +64,9 @@ public class ReservationService {
 
         if(reservation.getCakeSize() == 0) {
             reservation.setCakeSize(2);
+        }
+        if(reservation.getStatus() == null) {
+            reservation.setStatus("RESERVED");
         }
         int rows = reservationMapper.insert(reservation);
 
@@ -425,9 +429,11 @@ public class ReservationService {
     }
 
     // 크리스마스 추가 창 저장: 연락처 형식(010-XXXX-XXXX)을 확인하고, 완전히 같은 예약은 막은 뒤 기존 create로 저장한다.
+    // 상태는 요청 값과 상관없이 서버가 정한다 (대기 칸이면 WAITING, 예약 칸이면 RESERVED).
     // 실패 사유는 ResponseStatusException의 reason(INVALID_PHONE, DUPLICATE, FULL)으로 알린다.
     @Transactional
-    public void createChristmas(Reservation reservation) {
+    public void createChristmas(Reservation reservation, boolean waiting) {
+        reservation.setStatus(waiting ? "WAITING" : "RESERVED");
         String contact = reservation.getContact();
         if (contact == null || !contact.matches("010-\\d{4}-\\d{4}")) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "INVALID_PHONE");

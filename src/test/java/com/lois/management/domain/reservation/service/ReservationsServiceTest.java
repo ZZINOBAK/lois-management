@@ -695,7 +695,7 @@ class ReservationsServiceTest {
         when(reservationMapper.insert(reservation)).thenReturn(1);
 
         // when
-        reservationService.createChristmas(reservation);
+        reservationService.createChristmas(reservation, false);
 
         // then
         verify(reservationMapper).insert(argThat(r -> "010-1234-5678".equals(r.getContact())));
@@ -708,7 +708,7 @@ class ReservationsServiceTest {
         reservation.setContact("010-12a4-5678");
 
         // when & then
-        assertThatThrownBy(() -> reservationService.createChristmas(reservation))
+        assertThatThrownBy(() -> reservationService.createChristmas(reservation, false))
                 .isInstanceOfSatisfying(ResponseStatusException.class,
                         e -> assertThat(e.getReason()).isEqualTo("INVALID_PHONE"));
     }
@@ -720,7 +720,7 @@ class ReservationsServiceTest {
         when(reservationMapper.existsExactSameReservation(reservation)).thenReturn(true);
 
         // when & then
-        assertThatThrownBy(() -> reservationService.createChristmas(reservation))
+        assertThatThrownBy(() -> reservationService.createChristmas(reservation, false))
                 .isInstanceOfSatisfying(ResponseStatusException.class,
                         e -> assertThat(e.getReason()).isEqualTo("DUPLICATE"));
         verify(reservationMapper, never()).insert(any(Reservation.class));
@@ -733,9 +733,38 @@ class ReservationsServiceTest {
         when(reservationConcurrencyGuard.tryAcquireSlot(reservation.getResDate(), reservation.getResTime())).thenReturn(false);
 
         // when & then
-        assertThatThrownBy(() -> reservationService.createChristmas(reservation))
+        assertThatThrownBy(() -> reservationService.createChristmas(reservation, false))
                 .isInstanceOfSatisfying(ResponseStatusException.class,
                         e -> assertThat(e.getReason()).isEqualTo("FULL"));
+    }
+
+    @Test
+    void 크리스마스대기추가시_예약한도와_상관없이_대기상태로_저장한다() {
+        // given
+        Reservation reservation = christmasNewReservation();
+        when(reservationMapper.insert(reservation)).thenReturn(1);
+
+        // when
+        reservationService.createChristmas(reservation, true);
+
+        // then
+        verify(reservationMapper).insert(argThat(r -> "WAITING".equals(r.getStatus())));
+        verify(reservationConcurrencyGuard, never()).tryAcquireSlot(any(), any());
+    }
+
+    @Test
+    void 크리스마스추가시_요청의_상태와_상관없이_예약상태로_저장한다() {
+        // given
+        Reservation reservation = christmasNewReservation();
+        reservation.setStatus("PICKED_UP");
+        when(reservationConcurrencyGuard.tryAcquireSlot(reservation.getResDate(), reservation.getResTime())).thenReturn(true);
+        when(reservationMapper.insert(reservation)).thenReturn(1);
+
+        // when
+        reservationService.createChristmas(reservation, false);
+
+        // then
+        verify(reservationMapper).insert(argThat(r -> "RESERVED".equals(r.getStatus())));
     }
 
     @Test

@@ -73,10 +73,9 @@
                             : @{/reservations/christmas(date=${selectedDate}, reservedSort='pickup', waitingSort=${waitingSort})}"
                         hx-target="#list" hx-swap="innerHTML">픽업순</button>
             </span>
-            <button th:unless="${waiting}" type="button" class="christmas-add" th:attr="aria-label=|${title} 추가|"
-                    th:hx-get="@{/reservations/christmas-new(date=${selectedDate})}"
+            <button type="button" class="christmas-add" th:attr="aria-label=|${title} 추가|"
+                    th:hx-get="@{/reservations/christmas-new(date=${selectedDate}, waiting=${waiting})}"
                     hx-target="#christmas-edit-dialog" hx-swap="innerHTML">+</button>
-            <button th:if="${waiting}" type="button" class="christmas-add" disabled th:attr="aria-label=|${title} 추가|">+</button>
         </div>
     </header>
 
@@ -176,16 +175,17 @@
     </footer>
 </form>
 
-<!-- 예약 추가 창: 날짜는 탭 날짜로 고정. 저장은 기존 예약 생성 로직(create)을 쓴다 -->
+<!-- 예약·대기 추가 창: 날짜는 탭 날짜로 고정. 저장은 기존 예약 생성 로직(create)을 쓰고, 대기면 waiting=true를 보낸다 -->
 <form th:fragment="christmasCreate" class="christmas-edit" data-christmas-create
       th:hx-post="@{/reservations/christmas}"
       hx-target="#list" hx-swap="innerHTML" hx-include="#christmas-state"
       hx-disabled-elt="#christmas-create-submit">
     <header class="christmas-edit__head">
-        <h2 class="christmas-edit__title">예약 추가</h2>
+        <h2 class="christmas-edit__title" th:text="${waiting} ? '대기 추가' : '예약 추가'">예약 추가</h2>
         <span class="christmas-edit__flavor" th:text="${#temporals.format(resDate, 'M월 d일')}">12월 24일</span>
     </header>
     <input type="hidden" name="resDate" th:value="${resDate}">
+    <input type="hidden" name="waiting" th:value="${waiting}">
 
     <div class="christmas-edit__fields">
         <!-- 맛: 제작현황과 같은 맛별 색 칩을 붙인 버튼 -->

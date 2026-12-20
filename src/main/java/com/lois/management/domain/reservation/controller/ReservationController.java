@@ -191,17 +191,20 @@ public class ReservationController {
         return "cake/reservation/fragments/christmas :: christmas";
     }
 
-    @GetMapping("/christmas-new") // 크리스마스 예약 추가 창 (날짜는 선택된 탭 날짜로 고정)
+    @GetMapping("/christmas-new") // 크리스마스 예약·대기 추가 창 (날짜는 선택된 탭 날짜로 고정)
     public String showChristmasCreate(@RequestParam(name = "date", required = false)
                                       @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+                                      @RequestParam(name = "waiting", defaultValue = "false") boolean waiting,
                                       Model model) {
         model.addAttribute("resDate", reservationService.selectChristmasDate(date));
+        model.addAttribute("waiting", waiting);
         model.addAttribute("cakes", reservationService.findAllCakeFlavor());
         return "cake/reservation/fragments/christmas :: christmasCreate";
     }
 
-    @PostMapping("/christmas") // 크리스마스 예약 추가 저장 (기존 create 사용), 저장 후 크리스마스 화면 유지
+    @PostMapping("/christmas") // 크리스마스 예약·대기 추가 저장 (기존 create 사용), 저장 후 크리스마스 화면 유지
     public String createChristmas(@ModelAttribute Reservation reservation,
+                                  @RequestParam(name = "waiting", defaultValue = "false") boolean waiting,
                                   @RequestParam(name = "date", required = false)
                                   @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
                                   @RequestParam(name = "reservedSort", defaultValue = "created") String reservedSort,
@@ -209,7 +212,7 @@ public class ReservationController {
                                   Model model,
                                   HttpServletResponse response) {
         try {
-            reservationService.createChristmas(reservation);
+            reservationService.createChristmas(reservation, waiting);
         } catch (ResponseStatusException e) {
             // 실패 시 화면을 바꾸지 않고 상태 코드와 사유 헤더만 보낸다 (창 안에 안내 표시, null 반환 = 화면 없음)
             response.setStatus(e.getStatusCode().value());
