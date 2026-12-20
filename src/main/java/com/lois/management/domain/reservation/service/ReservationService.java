@@ -56,6 +56,9 @@ public class ReservationService {
         log.info("업무=예약생성 event=SQL전달 res_date={} res_time={} cake_id={} paid={} commit=미확인",
                 reservation.getResDate(), reservation.getResTime(), reservation.getCakeId(), reservation.getPaid());
 
+        if(reservation.getCakeSize() == 0) {
+            reservation.setCakeSize(2);
+        }
         int rows = reservationMapper.insert(reservation);
 
         log.info("업무=예약생성 event=DB처리반환 id={} affectedRows={} commit=미확인",
