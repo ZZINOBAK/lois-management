@@ -78,6 +78,7 @@
     </header>
 
     <div class="christmas-row christmas-row--head">
+        <span>No</span>
         <span>시간</span>
         <span>맛</span>
         <span>결제</span>
@@ -89,11 +90,13 @@
     <p class="christmas-table__empty" th:if="${#lists.isEmpty(rows)}" th:text="|${title} 건이 없습니다.|">없음</p>
 
     <div class="christmas-row"
-         th:each="r : ${rows}"
+         th:each="r, iterStat : ${rows}"
          th:with="picked=${r.status == 'PICKED_UP'},
                   digits=${r.contact == null ? '' : r.contact.replaceAll('[^0-9]', '')},
                   phone=${digits.length() > 8 ? digits.substring(digits.length() - 8) : digits}"
          th:classappend="${picked} ? ' is-picked' : ''">
+        <!-- 연번: 화면에 보이는 순서 (저장하지 않음) -->
+        <span class="christmas-row__no" th:text="${iterStat.count}">1</span>
         <span class="christmas-row__time" th:text="${#temporals.format(r.resTime, 'HH:mm')}">10:00</span>
         <span class="christmas-row__flavor" th:text="${r.cakeFlavor}">가나슈</span>
         <span class="christmas-row__paid" th:classappend="${r.paid} ? ' is-paid' : ' is-unpaid'"

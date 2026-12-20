@@ -713,8 +713,8 @@
 
 .christmas-row {
     display: grid;
-    grid-template-columns: 52px minmax(0, 1fr) 40px 88px 32px 86px;
-    gap: 8px;
+    grid-template-columns: 20px 48px minmax(0, 1fr) 36px 84px 30px 86px;
+    gap: 6px;
     align-items: center;
     min-height: 56px;
     border-bottom: 1px solid var(--christmas-line);
@@ -726,6 +726,7 @@
     font-size: 13px;
     color: var(--christmas-muted);
 }
+.christmas-row__no { font-size: 13px; color: var(--christmas-muted); font-variant-numeric: tabular-nums; }
 .christmas-row__time { font-weight: 600; font-variant-numeric: tabular-nums; }
 .christmas-row__flavor { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .christmas-row__paid.is-unpaid,
@@ -747,8 +748,8 @@
 .christmas-row__btn--edit { padding: 8px 10px; cursor: pointer; }
 
 /* 픽업완료: 흐리게 + 시간·맛 취소선 */
-/* 픽업완료: 시간~호수 칸만 흐리게 + 취소선 (수정 버튼은 그대로) */
-.christmas-row.is-picked > span:not(.christmas-row__action) {
+/* 픽업완료: 시간~호수 칸만 흐리게 + 취소선 (연번·수정 버튼은 그대로) */
+.christmas-row.is-picked > span:not(.christmas-row__action):not(.christmas-row__no) {
     color: var(--christmas-muted);
     text-decoration: line-through;
 }
