@@ -212,21 +212,33 @@ class ReservationControllerTest {
     }
 
     @Test
-    void dashboardRendersClosedStockPanelAfterAllFilterWithoutExtraStockQuery() throws Exception {
-        var result = mockMvc.perform(get("/reservations").with(user("staff").roles("STAFF")))
-                .andExpect(status().isOk()).andReturn();
+    void 대시보드_조회시_제작현황_패널이_왼쪽_칸에_펼쳐진_채로_렌더링된다() throws Exception {
+        // given
+        var request = get("/reservations").with(user("staff").roles("STAFF"));
+
+        // when
+        var result = mockMvc.perform(request).andExpect(status().isOk()).andReturn();
+
+        // then
         String html = result.getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
         org.assertj.core.api.Assertions.assertThat(html).contains(
-                "/js/auth/auth-common.js", "/js/cake/reservation/reservation-stock-panel.js", "data-stock-panel-toggle",
-                "aria-expanded=\"false\"", "aria-controls=\"reservation-stock-panel\"",
+                "/js/auth/auth-common.js", "/js/cake/reservation/reservation-stock-panel.js",
                 "data-needs-url=\"/cake-production/production-needs\"",
                 "data-produce-url=\"/cake-stocks/produce\"", "data-cancel-url=\"/cake-stocks/produce-cancel\"");
         org.assertj.core.api.Assertions.assertThat(html.split("/js/cake/reservation/reservation-stock-panel.js", -1)).hasSize(2);
-        int toggle = html.indexOf("data-stock-panel-toggle");
-        org.assertj.core.api.Assertions.assertThat(toggle).isGreaterThan(html.indexOf("data-range=\"all\""));
-        String section = html.substring(html.indexOf("<section id=\"reservation-stock-panel\""), html.indexOf("<div class=\"reservation-dashboard-layout\""));
-        org.assertj.core.api.Assertions.assertThat(section).contains("hidden", "제작현황", "2호");
-        // 최초 조회에서는 기존 왼쪽 카드에 필요한 한 번의 조회만 수행한다.
+        // 위쪽 제작현황 버튼은 없다.
+        org.assertj.core.api.Assertions.assertThat(html).doesNotContain("data-stock-panel-toggle");
+        // 패널은 왼쪽 칸 안, 생산 계획 카드 위에 있다.
+        int layout = html.indexOf("<div class=\"reservation-dashboard-production\"");
+        int panel = html.indexOf("<section id=\"reservation-stock-panel\"");
+        int planCard = html.indexOf("hx-get=\"/reservations/production-status\"");
+        org.assertj.core.api.Assertions.assertThat(layout).isNotNegative().isLessThan(panel);
+        org.assertj.core.api.Assertions.assertThat(panel).isLessThan(planCard);
+        // 패널은 처음부터 펼쳐져 있다.
+        String panelTag = html.substring(panel, html.indexOf(">", panel));
+        org.assertj.core.api.Assertions.assertThat(panelTag).doesNotContain("hidden");
+        org.assertj.core.api.Assertions.assertThat(html.substring(panel, planCard)).contains("제작현황", "2호");
+        // 서버 렌더링에서는 기존 왼쪽 카드에 필요한 한 번의 조회만 수행한다.
         verify(cakeProductionService, times(1)).findTodayProductionNeeds();
     }
 

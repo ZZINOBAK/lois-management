@@ -1,14 +1,13 @@
 (() => {
     const panel = document.querySelector('[data-stock-panel]');
-    const toggle = document.querySelector('[data-stock-panel-toggle]');
-    if (!panel || !toggle) return;
+    if (!panel) return;
     const items = panel.querySelector('[data-stock-panel-items]');
     const status = panel.querySelector('[data-stock-panel-status]');
     const sizeButtons = [...panel.querySelectorAll('[data-stock-size]')];
     let generation = 0;
     let writing = false;
     let loaded = false;
-    // 선택된 호수. 새로고침·패널 다시 열기 시 항상 2호로 시작한다.
+    // 선택된 호수. 새로고침 시 항상 2호로 시작한다.
     let selectedSize = '2';
     let latestNeeds = [];
     function notify(message, success = false) {
@@ -21,14 +20,6 @@
     }
     function renderSizeButtons() {
         sizeButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.stockSize === selectedSize)));
-    }
-    function close() {
-        generation++;
-        loaded = false;
-        panel.hidden = true;
-        toggle.setAttribute('aria-expanded', 'false');
-        selectedSize = '2';
-        renderSizeButtons();
     }
     function render(needs) {
         latestNeeds = needs;
@@ -76,23 +67,13 @@
             render(needs); loaded = true; status.textContent = ''; disableButtons(false);
         } catch (error) {
             if (requestGeneration !== generation || panel.hidden) return;
-            status.textContent = '수량을 확인할 수 없습니다. 패널을 닫았다 다시 열어 주세요.';
-            notify('현재 수량을 갱신하지 못했습니다. 패널을 닫았다 다시 열어 확인해 주세요.');
+            status.textContent = '수량을 확인할 수 없습니다. 새로고침해 주세요.';
+            notify('현재 수량을 갱신하지 못했습니다. 새로고침해 확인해 주세요.');
         }
     }
-    toggle.addEventListener('click', async () => {
-        if (writing) return;
-        if (!panel.hidden) { close(); return; }
-        panel.hidden = false;
-        toggle.setAttribute('aria-expanded', 'true');
-        await load();
-    });
-    document.body.addEventListener('htmx:beforeRequest', event => {
-        // 실시간 갱신으로 인한 목록 조회는 패널을 닫지 않는다.
-        if (event.detail.requestConfig?.headers?.['X-SSE-Refresh']) return;
-        if (event.detail.target?.id === 'list') close();
-    });
-    // 실시간 변경 알림 시 열린 패널만 다시 조회한다. 처리 중이면 처리 완료 후 조회된다.
+    // 패널은 왼쪽 칸에 항상 펼쳐져 있으므로 페이지를 열 때 바로 조회한다.
+    load();
+    // 실시간 변경 알림 시 패널을 다시 조회한다. 처리 중이면 처리 완료 후 조회된다.
     document.addEventListener('sse:changed', () => {
         if (!panel.hidden && !writing) load();
     });
