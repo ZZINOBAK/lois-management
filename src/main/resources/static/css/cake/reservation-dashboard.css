@@ -775,6 +775,24 @@
     font-size: 17px;
     text-align: center;
 }
+/* 행을 누르면 상세 줄이 펼쳐진다 (제목 줄 제외) */
+.christmas-row:not(.christmas-row--head) { cursor: pointer; }
+/* 상세 줄: 행 아래 연한 배경, 버건디 왼쪽 선, 2열 */
+.detail-row.christmas-detail {
+    margin: 0;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--christmas-line);
+    border-left: 3px solid var(--christmas-accent, #702440);
+    background: #faf6f7;
+}
+/* 상태·등록 시각·픽업 시각은 한 줄, 메모는 다음 줄 */
+.christmas-detail dl { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; }
+.christmas-detail dl > div { display: flex; gap: 6px; min-width: 0; font-size: 13px; }
+.christmas-detail dt { flex: none; color: var(--christmas-muted); }
+.christmas-detail dd { margin: 0; color: #333; white-space: nowrap; }
+/* 메모만 길면 줄을 바꾼다 */
+.christmas-detail .christmas-detail__wide dd { white-space: normal; overflow-wrap: anywhere; }
+.christmas-detail .christmas-detail__wide { flex-basis: 100%; }
 .christmas-row--head {
     min-height: 32px;
     font-size: 13px;

@@ -91,12 +91,14 @@
 
     <p class="christmas-table__empty" th:if="${#lists.isEmpty(rows)}" th:text="|${title} 건이 없습니다.|">없음</p>
 
+    <th:block th:each="r, iterStat : ${rows}"
+              th:with="picked=${r.status == 'PICKED_UP'},
+                       digits=${r.contact == null ? '' : r.contact.replaceAll('[^0-9]', '')},
+                       phone=${digits.length() > 8 ? digits.substring(digits.length() - 8) : digits}">
+    <!-- 행을 누르면 바로 아래 상세 줄을 펼치거나 접는다 (기존 대시보드의 toggleDetailRow 재사용, 버튼 클릭은 제외) -->
     <div class="christmas-row"
-         th:each="r, iterStat : ${rows}"
-         th:with="picked=${r.status == 'PICKED_UP'},
-                  digits=${r.contact == null ? '' : r.contact.replaceAll('[^0-9]', '')},
-                  phone=${digits.length() > 8 ? digits.substring(digits.length() - 8) : digits}"
-         th:classappend="${picked} ? ' is-picked' : ''">
+         th:classappend="${picked} ? ' is-picked' : ''"
+         th:onclick="|toggleDetailRow(event, ${r.id})|">
         <!-- 연번: 화면에 보이는 순서 (저장하지 않음) -->
         <span class="christmas-row__no" th:text="${iterStat.count}">1</span>
         <span class="christmas-row__time" th:text="${#temporals.format(r.resTime, 'HH:mm')}">10:00</span>
@@ -122,6 +124,20 @@
                     hx-confirm="이 대기를 삭제할까요?">삭제</button>
         </span>
     </div>
+    <!-- 상세 줄: 상태·등록 시각·픽업 시각(픽업완료만)·메모. 기존과 같은 detail-row·detail-{id} 규칙이라 실시간 갱신 후에도 펼침이 유지된다 -->
+    <div class="detail-row christmas-detail hidden" th:id="|detail-${r.id}|">
+        <dl>
+            <div><dt>상태</dt>
+                <dd th:text="${picked ? '픽업완료' : (r.status == 'WAITING' ? '대기' : '예약완료')}">예약완료</dd></div>
+            <div><dt>등록 시각</dt>
+                <dd th:text="${r.createdAt == null ? '-' : #temporals.format(r.createdAt, 'M월 d일 HH:mm')}">12월 18일 14:05</dd></div>
+            <div th:if="${picked and r.pickedUpAt != null}"><dt>픽업 시각</dt>
+                <dd th:text="${#temporals.format(r.pickedUpAt, 'M월 d일 HH:mm')}">12월 24일 11:32</dd></div>
+            <div class="christmas-detail__wide"><dt>메모</dt>
+                <dd th:text="${#strings.isEmpty(r.note) ? '-' : r.note}">초 3개</dd></div>
+        </dl>
+    </div>
+    </th:block>
 </section>
 
 <!-- 수정 창 내용: 정보와 상태를 저장 버튼으로 한 번에 반영한다. 맛은 수정하지 않는다.
