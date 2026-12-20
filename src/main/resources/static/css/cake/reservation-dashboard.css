@@ -619,3 +619,356 @@
 .reservation-dashboard [data-stock-panel-toggle][aria-expanded="true"]:hover {
     box-shadow: inset 0 0 0 2px #333, var(--shadow);
 }
+
+/* ===== 크리스마스 예약 화면 ===== */
+/* 크리스마스 탭: 칩 네모 없이 케이크 이미지만 버튼으로 쓴다 */
+.filters .chip[data-range="christmas"],
+.filters .chip[data-range="christmas"][aria-pressed="true"] {
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    border-radius: 0;
+}
+.filters .chip-image {
+    display: block;
+    width: 64px;
+    height: 64px;
+}
+/* 선택됨: 이미지 아래 버건디 막대로 표시 */
+.filters .chip[data-range="christmas"][aria-pressed="true"] .chip-image {
+    border-bottom: 3px solid #702440;
+}
+.filters .chip[data-range="christmas"]:focus-visible {
+    outline: 2px solid #702440;
+    outline-offset: 2px;
+}
+
+/* 크리스마스 화면에서는 제작현황 칸과 범례·정렬 줄을 숨기고 목록을 전체 너비로 쓴다 */
+.reservation-dashboard-layout:has(.christmas-view) {
+    grid-template-columns: minmax(0, 1fr);
+}
+.reservation-dashboard-layout:has(.christmas-view) .reservation-dashboard-production,
+.reservation-dashboard-layout:has(.christmas-view) .reservation-toolbar {
+    display: none;
+}
+
+.christmas-view {
+    --christmas-accent: #702440;
+    --christmas-muted: #a9a6a0;
+    --christmas-line: #e6e2da;
+    padding: 24px;
+    border-radius: 20px;
+    background: #fff;
+    box-shadow: var(--shadow);
+}
+
+.christmas-top {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 24px;
+}
+
+/* 날짜 버튼 */
+.christmas-dates {
+    display: flex;
+    gap: 10px;
+}
+.christmas-date {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    min-width: 68px;
+    padding: 10px 12px;
+    border: 1.5px solid var(--christmas-line);
+    border-radius: 14px;
+    background: #fff;
+    color: #333;
+    font: inherit;
+    cursor: pointer;
+}
+.christmas-date strong { font-size: 24px; line-height: 1.1; }
+.christmas-date span { font-size: 14px; }
+.christmas-date.is-selected {
+    border-color: var(--christmas-accent);
+    background: var(--christmas-accent);
+    color: #fff;
+}
+
+/* 시간별 그래프 */
+.christmas-chart {
+    display: grid;
+    grid-template-columns: repeat(11, minmax(28px, 1fr));
+    gap: 4px;
+    flex: 0 1 560px;
+}
+.christmas-bar {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+.christmas-bar__count { font-size: 15px; font-weight: 600; color: var(--christmas-accent); }
+.christmas-bar__track {
+    display: flex;
+    align-items: flex-end;
+    width: 100%;
+    height: 72px;
+    border-bottom: 1.5px solid var(--christmas-line);
+}
+.christmas-bar__fill { width: 100%; border-radius: 4px 4px 0 0; }
+.christmas-bar__hour { font-size: 13px; color: #555; white-space: nowrap; }
+.christmas-bar.level-0 .christmas-bar__count,
+.christmas-bar.level-0 .christmas-bar__hour { color: var(--christmas-muted); font-weight: 400; }
+.christmas-bar.level-1 .christmas-bar__fill { background: #f0dde2; }
+.christmas-bar.level-2 .christmas-bar__fill { background: #e2bcc6; }
+.christmas-bar.level-3 .christmas-bar__fill { background: #c88896; }
+.christmas-bar.level-4 .christmas-bar__fill { background: var(--christmas-accent); }
+
+/* 예약·대기 두 칸 */
+.christmas-lists {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px;
+}
+.christmas-table__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+.christmas-table__title { margin: 0; font-size: 22px; font-weight: 600; }
+.christmas-table__count { color: var(--christmas-muted); font-weight: 400; }
+.christmas-table__tools { display: flex; align-items: center; gap: 8px; }
+.christmas-sort { display: inline-flex; gap: 8px; }
+.christmas-sort__option {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--christmas-muted);
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+}
+.christmas-sort__option[aria-pressed="true"] { color: #333; font-weight: 600; }
+.christmas-add {
+    width: 40px;
+    height: 40px;
+    border: 1.5px solid var(--christmas-line);
+    border-radius: 10px;
+    background: #fff;
+    color: #333;
+    font-size: 22px;
+    line-height: 1;
+}
+
+.christmas-row {
+    display: grid;
+    grid-template-columns: 20px 48px minmax(0, 1fr) 36px 84px 30px 86px;
+    gap: 6px;
+    align-items: center;
+    min-height: 56px;
+    border-bottom: 1px solid var(--christmas-line);
+    font-size: 17px;
+    text-align: center;
+}
+/* 행을 누르면 상세 줄이 펼쳐진다 (제목 줄 제외) */
+.christmas-row:not(.christmas-row--head) { cursor: pointer; }
+/* 상세 줄: 행 아래 연한 배경, 버건디 왼쪽 선, 2열 */
+.detail-row.christmas-detail {
+    margin: 0;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--christmas-line);
+    border-left: 3px solid var(--christmas-accent, #702440);
+    background: #faf6f7;
+}
+/* 상태·등록 시각·픽업 시각은 한 줄, 메모는 다음 줄 */
+.christmas-detail dl { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; }
+.christmas-detail dl > div { display: flex; gap: 6px; min-width: 0; font-size: 13px; }
+.christmas-detail dt { flex: none; color: var(--christmas-muted); }
+.christmas-detail dd { margin: 0; color: #333; white-space: nowrap; }
+/* 메모만 길면 줄을 바꾼다 */
+.christmas-detail .christmas-detail__wide dd { white-space: normal; overflow-wrap: anywhere; }
+.christmas-detail .christmas-detail__wide { flex-basis: 100%; }
+.christmas-row--head {
+    min-height: 32px;
+    font-size: 13px;
+    color: var(--christmas-muted);
+}
+.christmas-row__no { font-size: 13px; color: var(--christmas-muted); font-variant-numeric: tabular-nums; }
+.christmas-row__time { font-weight: 600; font-variant-numeric: tabular-nums; }
+.christmas-row__flavor { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.christmas-row__paid.is-unpaid,
+.christmas-row__size { color: var(--christmas-accent); font-weight: 600; }
+.christmas-row__paid.is-paid { color: var(--christmas-muted); }
+.christmas-row__phone { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.christmas-row__action { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+.christmas-row__btn {
+    padding: 8px 12px;
+    border: 0;
+    border-radius: 10px;
+    background: #efece6;
+    color: #333;
+    font: inherit;
+    font-size: 14px;
+    white-space: nowrap;
+}
+.christmas-row__done { font-size: 12px; color: var(--christmas-muted); white-space: nowrap; }
+.christmas-row__btn--edit { padding: 8px 10px; cursor: pointer; }
+/* 대기 행: 예약·삭제 두 버튼이 버튼 칸(86px)에 들어가도록 좌우 여백을 줄인다 */
+.christmas-row__btn--delete { cursor: pointer; color: #a33a3a; }
+.christmas-row__action:has(.christmas-row__btn--delete) .christmas-row__btn { padding: 8px 6px; }
+
+/* 픽업완료: 흐리게 + 시간·맛 취소선 */
+/* 픽업완료: 시간~호수 칸만 흐리게 + 취소선 (연번·수정 버튼은 그대로) */
+.christmas-row.is-picked > span:not(.christmas-row__action):not(.christmas-row__no) {
+    color: var(--christmas-muted);
+    text-decoration: line-through;
+}
+
+.christmas-table__empty { margin: 16px 0; color: var(--christmas-muted); font-size: 14px; }
+
+/* 다음 단계 전까지 누를 수 없는 버튼 */
+.christmas-view button:disabled { cursor: not-allowed; }
+.christmas-add:disabled,
+.christmas-row__btn:disabled { opacity: .55; }
+
+@media (width < 760px) {
+    .christmas-top { flex-direction: column; align-items: stretch; }
+    .christmas-chart { flex-basis: auto; }
+    .christmas-lists { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ===== 크리스마스 수정 창 ===== */
+.christmas-edit-dialog {
+    width: min(480px, calc(100vw - 32px));
+    padding: 0;
+    border: 0;
+    border-radius: 16px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, .18);
+}
+.christmas-edit-dialog::backdrop { background: rgba(0, 0, 0, .35); }
+.christmas-edit { display: flex; flex-direction: column; gap: 16px; padding: 22px; }
+.christmas-edit__head { display: flex; align-items: baseline; gap: 10px; }
+.christmas-edit__title { margin: 0; font-size: 20px; }
+.christmas-edit__flavor { color: var(--christmas-accent, #702440); font-weight: 600; }
+.christmas-edit__fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
+.christmas-edit__field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #666; }
+.christmas-edit__field--wide { grid-column: 1 / -1; }
+.christmas-edit__field input,
+.christmas-edit__field textarea {
+    padding: 8px 10px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font: inherit;
+    font-size: 15px;
+    color: #333;
+}
+.christmas-edit__field textarea { resize: vertical; }
+.christmas-edit__choice { margin: 0; padding: 0; border: 0; font-size: 15px; }
+.christmas-edit__choice legend { float: left; width: 100%; margin-bottom: 4px; font-size: 13px; color: #666; }
+.christmas-edit__choice label { display: inline-flex; align-items: center; gap: 4px; margin-right: 16px; white-space: nowrap; }
+.christmas-edit__error { margin: 0; color: #b3261e; font-size: 14px; }
+.christmas-edit__actions { display: flex; align-items: center; gap: 8px; }
+.christmas-edit__delete { display: flex; align-items: center; gap: 8px; margin-right: auto; }
+.christmas-edit__hint { font-size: 12px; color: #888; }
+.christmas-edit__btn {
+    padding: 8px 16px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    background: #fff;
+    color: #333;
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+}
+.christmas-edit__btn--primary { border-color: #702440; background: #702440; color: #fff; }
+.christmas-edit__btn--danger { border-color: #e3b5b5; color: #b3261e; }
+.christmas-edit__btn:disabled { opacity: .45; cursor: not-allowed; }
+
+/* ===== 크리스마스 예약 추가 창 (수정 창 스타일 재사용) ===== */
+[data-christmas-create] .christmas-edit__actions { justify-content: flex-end; }
+/* 대기 → 예약 창은 삭제 버튼이 없으므로 닫기·예약하기를 오른쪽에 둔다 */
+.christmas-edit__actions:not(:has(.christmas-edit__delete)) { justify-content: flex-end; }
+/* 추가·수정 창 공통: 맛 4열·시간 8열이 들어가도록 넓히고, 아이패드처럼 화면이 낮아도 저장 버튼이 보이게 세로를 줄인다 */
+.christmas-edit-dialog { width: min(620px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); }
+.christmas-edit { gap: 12px; padding: 18px 20px; }
+.christmas-edit .christmas-edit__fields { gap: 10px 14px; }
+.christmas-edit .christmas-pick__label { min-height: 34px; padding: 4px 6px; }
+/* 그래도 넘치면 창 안에서 스크롤하고, 저장·닫기 줄은 아래에 붙어 있게 한다 */
+.christmas-edit .christmas-edit__actions {
+    position: sticky;
+    bottom: 0;
+    margin: 0 -20px -18px;
+    padding: 10px 20px 18px;
+    background: #fff;
+}
+.christmas-add:not(:disabled) { cursor: pointer; }
+
+/* 맛·시간 선택 버튼: 라디오는 숨기고 라벨을 버튼처럼 보여 준다 */
+.christmas-pick { clear: both; display: grid; gap: 6px; }
+.christmas-pick--flavor { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.christmas-pick--time { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+/* 호수·결제·상태: 두 칸짜리 선택 버튼 */
+.christmas-pick--two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* 날짜: 년·월·일 선택 상자 */
+.christmas-date-select { clear: both; display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 6px; }
+.christmas-date-select select {
+    min-height: 34px;
+    padding: 4px 8px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    background: #fff;
+    font: inherit;
+    font-size: 15px;
+    color: #333;
+    font-variant-numeric: tabular-nums;
+}
+/* 상위 .christmas-edit__choice label(inline-flex) 규칙을 덮어써 칸을 꽉 채운다 */
+.christmas-edit__choice .christmas-pick__item { position: relative; display: block; margin: 0; }
+.christmas-pick__item input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.christmas-pick__label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 38px;
+    padding: 6px 8px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    background: #fff;
+    font-size: 14px;
+    color: #333;
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+}
+.christmas-pick--flavor .christmas-pick__label { justify-content: flex-start; }
+.christmas-pick__item input:checked + .christmas-pick__label {
+    border-color: #702440;
+    background: #f7eef1;
+    color: #702440;
+    font-weight: 600;
+    box-shadow: inset 0 0 0 1px #702440;
+}
+.christmas-pick__item input:focus-visible + .christmas-pick__label { outline: 2px solid #702440; outline-offset: 2px; }
+.christmas-pick__chip { flex: none; width: 14px; height: 14px; margin-left: 0; }
+/* legend가 float이라 flex 상자가 옆으로 밀리지 않도록 줄을 넘긴다 */
+.christmas-phone { clear: both; display: flex; align-items: center; gap: 8px; font-size: 15px; color: #333; }
+.christmas-phone__prefix { font-variant-numeric: tabular-nums; }
+.christmas-phone input {
+    width: 72px;
+    padding: 8px 10px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font: inherit;
+    font-size: 15px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 1px;
+}

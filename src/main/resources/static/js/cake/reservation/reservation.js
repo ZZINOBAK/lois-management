@@ -174,6 +174,7 @@ function isDashboardBusy() {
     if (inFlightRequests > 0) return true
     if (document.getElementById('confirm-modal')?.classList.contains('hidden') === false) return true
     if (document.getElementById('date-popover')?.classList.contains('hidden') === false) return true
+    if (document.querySelector('[data-christmas-edit-dialog]')?.open) return true
     return Boolean(document.querySelector('[data-pickup-cancel-dialog]')?.open)
 }
 
@@ -201,3 +202,79 @@ document.body.addEventListener('htmx:afterSwap', (e) => {
 })
 
 document.addEventListener('sse:changed', refreshDashboardFromSse)
+
+
+// 크리스마스 수정 창: 서버가 채운 창 내용을 받으면 열고, 닫기 버튼으로 닫는다.
+// 저장·삭제가 성공하면 #list(크리스마스 화면)가 통째로 바뀌면서 창도 함께 사라진다.
+document.body.addEventListener('htmx:afterSwap', (e) => {
+    if (e.detail.target?.id === 'christmas-edit-dialog') e.detail.target.showModal()
+})
+
+document.body.addEventListener('click', (e) => {
+    if (e.target.closest('[data-christmas-edit-close]')) e.target.closest('dialog')?.close()
+})
+
+// 저장·삭제가 실패하면 창 안에 안내를 보여 준다. (창이 화면 맨 위에 떠 있어 기존 토스트는 가려진다)
+document.body.addEventListener('htmx:responseError', (e) => {
+    // 대기 행의 삭제 버튼은 창이 없으므로 알림으로 알린다
+    if (e.detail.elt?.matches?.('[data-christmas-row-delete]')) {
+        alert(e.detail.xhr.status === 404 ? '대기를 찾을 수 없어요. 이미 삭제되었을 수 있어요.' : '삭제하지 못했어요. 잠시 후 다시 시도해 주세요.')
+        return
+    }
+    const form = e.detail.elt?.closest('.christmas-edit')
+    if (!form) return
+    const message = form.querySelector('[data-christmas-edit-error]')
+    const status = e.detail.xhr.status
+    const deleting = String(e.detail.requestConfig?.verb || '').toLowerCase() === 'delete'
+    // 추가·수정 창은 서버가 X-Christmas-Error 헤더로 실패 사유를 보낸다
+    const reason = e.detail.xhr.getResponseHeader('X-Christmas-Error')
+    message.textContent =
+        reason === 'DUPLICATE' ? '이미 예약된 건입니다.' :
+        reason === 'FULL' ? '이 시간은 예약이 꽉 찼어요.' :
+        reason === 'INVALID_PHONE' ? '연락처 4자리를 모두 숫자로 입력해 주세요.' :
+        status === 409 ? (deleting ? '픽업 취소 후 삭제할 수 있어요.' : '예약 상태가 바뀌었어요. 창을 닫고 화면을 확인해 주세요.') :
+        status === 400 ? '입력한 값을 확인해 주세요.' :
+        status === 404 ? '예약을 찾을 수 없어요. 이미 삭제되었을 수 있어요.' :
+        '처리하지 못했어요. 잠시 후 다시 시도해 주세요.'
+    message.hidden = false
+})
+
+// 크리스마스 추가·수정 창 연락처: 숫자만 남기고, 4자리를 채우면 다음 칸으로 이동한다.
+// 두 칸이 모두 4자리일 때만 010-XXXX-XXXX를 숨은 contact 칸에 넣는다.
+// 덜 채웠으면 처음 값(추가 창은 빈 값 → 서버가 형식 오류로 안내, 수정 창은 기존 연락처 유지)으로 둔다.
+// 빈 칸에서 지우기(Backspace)를 누르면 앞 칸으로 돌아간다.
+document.body.addEventListener('input', (e) => {
+    const part = e.target.closest?.('[data-phone-part]')
+    if (!part) return
+    part.value = part.value.replace(/[^0-9]/g, '').slice(0, 4)
+    const form = part.closest('form')
+    const parts = [...form.querySelectorAll('[data-phone-part]')]
+    const contact = form.querySelector('[data-phone-contact]')
+    contact.dataset.original ??= contact.defaultValue
+    contact.value = parts.every(p => p.value.length === 4)
+        ? '010-' + parts.map(p => p.value).join('-')
+        : contact.dataset.original
+    if (part.value.length === 4) parts[parts.indexOf(part) + 1]?.focus()
+})
+
+// 크리스마스 수정 창 날짜: 년·월·일을 합쳐 숨은 resDate(yyyy-MM-dd)에 넣는다.
+// 그 달에 없는 날(예: 2월 30일)은 고를 수 없게 막고, 이미 골라져 있으면 그 달 마지막 날로 맞춘다.
+document.body.addEventListener('change', (e) => {
+    const picker = e.target.closest?.('[data-date-picker]')
+    if (!picker || !e.target.matches('[data-date-part]')) return
+    const part = (name) => picker.querySelector(`[data-date-part="${name}"]`)
+    const year = Number(part('year').value)
+    const month = Number(part('month').value)
+    const lastDay = new Date(year, month, 0).getDate()
+    for (const option of part('day').options) option.disabled = Number(option.value) > lastDay
+    if (Number(part('day').value) > lastDay) part('day').value = String(lastDay)
+    const pad = (n) => String(n).padStart(2, '0')
+    picker.querySelector('[data-date-value]').value = `${year}-${pad(month)}-${pad(part('day').value)}`
+})
+
+document.body.addEventListener('keydown', (e) => {
+    const part = e.target.closest?.('[data-phone-part]')
+    if (!part || e.key !== 'Backspace' || part.value !== '') return
+    const parts = [...part.closest('form').querySelectorAll('[data-phone-part]')]
+    parts[parts.indexOf(part) - 1]?.focus()
+})

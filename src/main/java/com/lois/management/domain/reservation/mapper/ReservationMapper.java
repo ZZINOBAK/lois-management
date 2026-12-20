@@ -88,4 +88,10 @@ public interface ReservationMapper {
 
     //2026.06.09 캐시 초기화용 쿼리 추가
     List<ReservationCountDto> countReservationsBetween(@Param("startDate") LocalDate startDate, @Param("endDate") LocalDate endDate);
+
+    // 크리스마스 예약 화면
+    List<Reservation> findChristmasList(@Param("date") LocalDate date, @Param("waiting") boolean waiting,
+                                        @Param("pickupOrder") boolean pickupOrder);
+
+    List<ReservationCountDto> countChristmasByHour(@Param("startDate") LocalDate startDate, @Param("endDate") LocalDate endDate);
 }

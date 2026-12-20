@@ -16,6 +16,9 @@ import java.util.Map;
 import java.util.UUID;
 import com.lois.management.domain.reservation.mapper.ReservationPolicyMapper;
 import com.lois.management.domain.reservation.service.limiter.ReservationLimiter;
+import com.lois.management.domain.reservation.dto.ReservationCountDto;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -549,6 +552,391 @@ class ReservationsServiceTest {
         }
     }
 
+    @Nested
+    class 시간별로_집계할때 {
+
+        int year;
+        Map<LocalDate, Map<Integer, Integer>> counts;
+
+        @BeforeEach
+        void setUp() {
+            // given
+            year = LocalDate.now(java.time.ZoneId.of("Asia/Seoul")).getYear();
+            when(reservationMapper.countChristmasByHour(LocalDate.of(year, 12, 23), LocalDate.of(year, 12, 25)))
+                    .thenReturn(java.util.List.of(
+                            new ReservationCountDto(LocalDate.of(year, 12, 24), LocalTime.of(11, 0), 3)));
+
+            // when
+            counts = reservationService.countChristmasByDateAndHour();
+        }
+
+        @Test
+        void 날짜_3일_모두_11칸을_만든다() {
+            // then
+            assertThat(counts).containsOnlyKeys(
+                    LocalDate.of(year, 12, 23), LocalDate.of(year, 12, 24), LocalDate.of(year, 12, 25));
+            for (Map<Integer, Integer> hourlyCounts : counts.values()) {
+                assertThat(hourlyCounts).containsOnlyKeys(9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19);
+            }
+        }
+
+        @Test
+        void 건수는_11시만_3이고_나머지는_0이다() {
+            // then
+            assertThat(counts.get(LocalDate.of(year, 12, 24)).get(11)).isEqualTo(3);
+            int total = 0;
+            for (Map<Integer, Integer> hourlyCounts : counts.values()) {
+                for (int count : hourlyCounts.values()) {
+                    total += count;
+                }
+            }
+            assertThat(total).isEqualTo(3);
+        }
+    }
+
+    @Test
+    void 날짜선택시_크리스마스_날짜면_그_날짜를_고른다() {
+        // given
+        LocalDate christmasEve = LocalDate.of(LocalDate.now(java.time.ZoneId.of("Asia/Seoul")).getYear(), 12, 24);
+
+        // when
+        LocalDate selected = reservationService.selectChristmasDate(christmasEve);
+
+        // then
+        assertThat(selected).isEqualTo(christmasEve);
+    }
+
+    @Test
+    void 날짜선택시_날짜가_없으면_기본_날짜를_고른다() {
+        // given: 기본 날짜는 오늘이 12/23~25면 오늘, 아니면 23일
+        LocalDate expected = expectedChristmasDefaultDate();
+
+        // when
+        LocalDate selected = reservationService.selectChristmasDate(null);
+
+        // then
+        assertThat(selected).isEqualTo(expected);
+    }
+
+    @Test
+    void 날짜선택시_범위_밖_날짜면_기본_날짜를_고른다() {
+        // given
+        LocalDate expected = expectedChristmasDefaultDate();
+        LocalDate outOfRange = LocalDate.of(expected.getYear(), 12, 26);
+
+        // when
+        LocalDate selected = reservationService.selectChristmasDate(outOfRange);
+
+        // then
+        assertThat(selected).isEqualTo(expected);
+    }
+
+    @Test
+    void 크리스마스수정시_예약을_픽업으로_바꾸면_픽업처리한다() {
+        // given
+        when(reservationMapper.findById(7L)).thenReturn(pickupReservation("RESERVED"));
+        when(reservationMapper.findByIdForUpdate(7L)).thenReturn(pickupReservation("RESERVED"));
+        when(cakeStockMapper.findQuantityForUpdate(3L, 2)).thenReturn(0);
+        when(reservationMapper.changeStatus(7L, "RESERVED", "PICKED_UP")).thenReturn(1);
+        when(cakeMovementMapper.insertPickupMovement(eq(3L), eq(2), eq("PICKED_UP"),
+                eq(false), eq(7L), anyString(), isNull())).thenReturn(1);
+
+        // when
+        reservationService.updateChristmas(7L, new Reservation(), "PICKED_UP");
+
+        // then
+        verify(reservationMapper).changeStatus(7L, "RESERVED", "PICKED_UP");
+    }
+
+    @Test
+    void 크리스마스수정시_픽업을_예약으로_바꾸면_실수로_픽업취소한다() {
+        // given
+        when(reservationMapper.findById(7L)).thenReturn(pickupReservation("PICKED_UP"));
+        when(reservationMapper.findByIdForUpdate(7L)).thenReturn(pickupReservation("PICKED_UP"));
+        when(cakeMovementMapper.findLatestPickupMovementForUpdate(7L)).thenReturn(pickupMovement("PICKED_UP", false));
+        when(reservationMapper.changeStatus(7L, "PICKED_UP", "RESERVED")).thenReturn(1);
+        when(cakeMovementMapper.insertPickupMovement(eq(3L), eq(2), eq("UNDO_PICKED_UP"),
+                eq(false), eq(7L), anyString(), eq("아직 픽업 전이에요"))).thenReturn(1);
+
+        // when
+        reservationService.updateChristmas(7L, new Reservation(), "RESERVED");
+
+        // then: 실수 정정(MISTAKE) 이력 메모로 저장된다
+        verify(cakeMovementMapper).insertPickupMovement(eq(3L), eq(2), eq("UNDO_PICKED_UP"),
+                eq(false), eq(7L), anyString(), eq("아직 픽업 전이에요"));
+    }
+
+    @Test
+    void 크리스마스수정시_상태가_같으면_상태처리를_하지_않는다() {
+        // given
+        Reservation reservation = new Reservation();
+        when(reservationMapper.findById(7L)).thenReturn(pickupReservation("RESERVED"));
+
+        // when
+        reservationService.updateChristmas(7L, reservation, "RESERVED");
+
+        // then
+        verify(reservationMapper).update(7L, reservation);
+        verify(reservationMapper, never()).findByIdForUpdate(anyLong());
+    }
+
+    @Nested
+    class 크리스마스수정시_대기를_예약으로_바꾸면 {
+
+        @Test
+        void 정보를_저장한_뒤_상태를_바꾸고_한도자리를_잡는다() {
+            // given
+            Reservation reservation = new Reservation();
+            when(reservationMapper.findById(7L)).thenReturn(pickupReservation("WAITING"), savedWaiting());
+            when(reservationMapper.changeStatus(7L, "WAITING", "RESERVED")).thenReturn(1);
+            when(reservationConcurrencyGuard.tryAcquireSlot(LocalDate.of(2026, 12, 24), LocalTime.of(14, 0))).thenReturn(true);
+
+            // when
+            reservationService.updateChristmas(7L, reservation, "RESERVED");
+
+            // then
+            verify(reservationMapper).update(7L, reservation);
+            verify(reservationMapper).changeStatus(7L, "WAITING", "RESERVED");
+            verify(reservationConcurrencyGuard).tryAcquireSlot(LocalDate.of(2026, 12, 24), LocalTime.of(14, 0));
+            verify(reservationMapper, never()).findByIdForUpdate(anyLong());
+        }
+
+        @Test
+        void 예약한도를_넘으면_예외가_발생한다() {
+            // given
+            when(reservationMapper.findById(7L)).thenReturn(pickupReservation("WAITING"), savedWaiting());
+            when(reservationMapper.changeStatus(7L, "WAITING", "RESERVED")).thenReturn(1);
+            when(reservationConcurrencyGuard.tryAcquireSlot(LocalDate.of(2026, 12, 24), LocalTime.of(14, 0))).thenReturn(false);
+
+            // when & then
+            assertThatThrownBy(() -> reservationService.updateChristmas(7L, new Reservation(), "RESERVED"))
+                    .isInstanceOfSatisfying(ResponseStatusException.class,
+                            e -> assertThat(e.getReason()).isEqualTo("FULL"));
+        }
+
+        @Test
+        void 이미_처리됐으면_예외가_발생한다() {
+            // given
+            when(reservationMapper.findById(7L)).thenReturn(pickupReservation("WAITING"));
+            when(reservationMapper.changeStatus(7L, "WAITING", "RESERVED")).thenReturn(0);
+
+            // when & then
+            assertThatThrownBy(() -> reservationService.updateChristmas(7L, new Reservation(), "RESERVED"))
+                    .isInstanceOfSatisfying(ResponseStatusException.class,
+                            e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
+            verify(reservationConcurrencyGuard, never()).tryAcquireSlot(any(), any());
+        }
+    }
+
+    @Test
+    void 크리스마스수정시_대기를_바로_픽업으로_바꾸면_예외가_발생한다() {
+        // given
+        when(reservationMapper.findById(7L)).thenReturn(pickupReservation("WAITING"));
+
+        // when & then
+        assertThatThrownBy(() -> reservationService.updateChristmas(7L, new Reservation(), "PICKED_UP"))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+        verify(reservationMapper, never()).update(anyLong(), any(Reservation.class));
+    }
+
+    @Test
+    void 크리스마스수정시_알수없는_상태면_예외가_발생한다() {
+        // when & then
+        assertThatThrownBy(() -> reservationService.updateChristmas(7L, new Reservation(), "WAITING"))
+                .isInstanceOf(ResponseStatusException.class);
+    }
+
+    @Test
+    void 크리스마스추가시_연락처를_010형식으로_저장한다() {
+        // given
+        Reservation reservation = christmasNewReservation();
+        when(reservationConcurrencyGuard.tryAcquireSlot(reservation.getResDate(), reservation.getResTime())).thenReturn(true);
+        when(reservationMapper.insert(reservation)).thenReturn(1);
+
+        // when
+        reservationService.createChristmas(reservation, false);
+
+        // then
+        verify(reservationMapper).insert(argThat(r -> "010-1234-5678".equals(r.getContact())));
+    }
+
+    @Test
+    void 크리스마스추가시_연락처가_010형식이_아니면_예외가_발생한다() {
+        // given
+        Reservation reservation = christmasNewReservation();
+        reservation.setContact("010-12a4-5678");
+
+        // when & then
+        assertThatThrownBy(() -> reservationService.createChristmas(reservation, false))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        e -> assertThat(e.getReason()).isEqualTo("INVALID_PHONE"));
+    }
+
+    @Test
+    void 크리스마스추가시_완전히_같은_예약이_있으면_저장하지_않는다() {
+        // given
+        Reservation reservation = christmasNewReservation();
+        when(reservationMapper.existsExactSameReservation(reservation)).thenReturn(true);
+
+        // when & then
+        assertThatThrownBy(() -> reservationService.createChristmas(reservation, false))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        e -> assertThat(e.getReason()).isEqualTo("DUPLICATE"));
+        verify(reservationMapper, never()).insert(any(Reservation.class));
+    }
+
+    @Test
+    void 크리스마스추가시_예약한도를_넘으면_예외가_발생한다() {
+        // given
+        Reservation reservation = christmasNewReservation();
+        when(reservationConcurrencyGuard.tryAcquireSlot(reservation.getResDate(), reservation.getResTime())).thenReturn(false);
+
+        // when & then
+        assertThatThrownBy(() -> reservationService.createChristmas(reservation, false))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        e -> assertThat(e.getReason()).isEqualTo("FULL"));
+    }
+
+    @Test
+    void 크리스마스대기추가시_예약한도와_상관없이_대기상태로_저장한다() {
+        // given
+        Reservation reservation = christmasNewReservation();
+        when(reservationMapper.insert(reservation)).thenReturn(1);
+
+        // when
+        reservationService.createChristmas(reservation, true);
+
+        // then
+        verify(reservationMapper).insert(argThat(r -> "WAITING".equals(r.getStatus())));
+        verify(reservationConcurrencyGuard, never()).tryAcquireSlot(any(), any());
+    }
+
+    @Test
+    void 크리스마스추가시_요청의_상태와_상관없이_예약상태로_저장한다() {
+        // given
+        Reservation reservation = christmasNewReservation();
+        reservation.setStatus("PICKED_UP");
+        when(reservationConcurrencyGuard.tryAcquireSlot(reservation.getResDate(), reservation.getResTime())).thenReturn(true);
+        when(reservationMapper.insert(reservation)).thenReturn(1);
+
+        // when
+        reservationService.createChristmas(reservation, false);
+
+        // then
+        verify(reservationMapper).insert(argThat(r -> "RESERVED".equals(r.getStatus())));
+    }
+
+    @Test
+    void 크리스마스삭제시_픽업완료면_예외가_발생한다() {
+        // given
+        when(reservationMapper.findById(7L)).thenReturn(pickupReservation("PICKED_UP"));
+
+        // when & then
+        assertThatThrownBy(() -> reservationService.deleteChristmas(7L))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
+    }
+
+    @Test
+    void 크리스마스삭제시_예약완료면_삭제한다() {
+        // given
+        when(reservationMapper.findById(7L)).thenReturn(pickupReservation("RESERVED"));
+
+        // when
+        reservationService.deleteChristmas(7L);
+
+        // then
+        verify(reservationMapper).delete(7L);
+    }
+
+    @Test
+    void 예약이면_RESERVED와_PICKED_UP만_조회한다() throws Exception {
+        // when
+        String sql = mapperSql("findChristmasList", Map.of("date", LocalDate.of(2026, 12, 24), "waiting", false));
+
+        // then
+        assertThat(sql).contains("r.status IN ('RESERVED', 'PICKED_UP')").doesNotContain("WAITING");
+    }
+
+    @Test
+    void 대기면_WAITING만_조회한다() throws Exception {
+        // when
+        String sql = mapperSql("findChristmasList", Map.of("date", LocalDate.of(2026, 12, 24), "waiting", true));
+
+        // then
+        assertThat(sql).contains("r.status = 'WAITING'").doesNotContain("RESERVED", "PICKED_UP");
+    }
+
+    @Test
+    void 크리스마스_목록은_등록순으로_정렬한다() throws Exception {
+        // when
+        String sql = mapperSql("findChristmasList",
+                Map.of("date", LocalDate.of(2026, 12, 24), "waiting", false, "pickupOrder", false));
+
+        // then
+        assertThat(sql).endsWith("ORDER BY r.created_at ASC, r.id ASC");
+    }
+
+    @Test
+    void 크리스마스_목록은_픽업순이면_시간순으로_정렬한다() throws Exception {
+        // when
+        String sql = mapperSql("findChristmasList",
+                Map.of("date", LocalDate.of(2026, 12, 24), "waiting", false, "pickupOrder", true));
+
+        // then
+        assertThat(sql).endsWith("ORDER BY r.res_time ASC, r.created_at ASC, r.id ASC");
+    }
+
+    @Test
+    void 크리스마스_목록은_현장판매를_제외한다() throws Exception {
+        // when
+        String sql = mapperSql("findChristmasList", Map.of("date", LocalDate.of(2026, 12, 24), "waiting", false));
+
+        // then
+        assertThat(sql).contains("(r.contact IS NULL OR r.contact != 'ON_SITE')");
+    }
+
+    @Test
+    void 집계는_예약완료와_픽업완료만_센다() throws Exception {
+        // when
+        String sql = mapperSql("countChristmasByHour",
+                Map.of("startDate", LocalDate.of(2026, 12, 23), "endDate", LocalDate.of(2026, 12, 25)));
+
+        // then
+        assertThat(sql).contains("status IN ('RESERVED', 'PICKED_UP')").doesNotContain("WAITING");
+    }
+
+    @Test
+    void 집계는_현장판매를_제외한다() throws Exception {
+        // when
+        String sql = mapperSql("countChristmasByHour",
+                Map.of("startDate", LocalDate.of(2026, 12, 23), "endDate", LocalDate.of(2026, 12, 25)));
+
+        // then
+        assertThat(sql).contains("(contact IS NULL OR contact != 'ON_SITE')");
+    }
+
+    // 현재 Mapper XML 경로·namespace로 SQL을 만들어 공백을 한 칸으로 정리한다. (DB 연결 없음)
+    private LocalDate expectedChristmasDefaultDate() {
+        LocalDate today = LocalDate.now(java.time.ZoneId.of("Asia/Seoul"));
+        boolean christmasPeriod = today.getMonth() == java.time.Month.DECEMBER
+                && today.getDayOfMonth() >= 23 && today.getDayOfMonth() <= 25;
+        return christmasPeriod ? today : LocalDate.of(today.getYear(), 12, 23);
+    }
+
+    private String mapperSql(String statement, Object parameters) throws Exception {
+        Configuration configuration = new Configuration();
+        configuration.getTypeAliasRegistry().registerAlias("Reservation", Reservation.class);
+        configuration.getTypeAliasRegistry().registerAlias("Cake", com.lois.management.domain.cake.Cake.class);
+        String resource = "mapper/reservation/ReservationMapper.xml";
+        try (InputStream input = getClass().getResourceAsStream("/" + resource)) {
+            new XMLMapperBuilder(input, configuration, resource, configuration.getSqlFragments()).parse();
+        }
+        return configuration.getMappedStatement(ReservationMapper.class.getName() + "." + statement)
+                .getBoundSql(parameters).getSql().replaceAll("\\s+", " ").trim();
+    }
+
     private CakeMovement pickupMovement(String moveType, boolean stockChanged) {
         CakeMovement movement = new CakeMovement();
         movement.setId(10L);
@@ -557,6 +945,24 @@ class ReservationsServiceTest {
         movement.setMoveType(moveType);
         movement.setStockChanged(stockChanged);
         return movement;
+    }
+
+    private Reservation christmasNewReservation() {
+        Reservation reservation = new Reservation();
+        reservation.setCakeId(3L);
+        reservation.setCakeSize(1);
+        reservation.setResDate(LocalDate.of(2026, 12, 24));
+        reservation.setResTime(LocalTime.of(11, 0));
+        reservation.setContact("010-1234-5678");
+        reservation.setPaid(false);
+        return reservation;
+    }
+
+    private Reservation savedWaiting() {
+        Reservation reservation = pickupReservation("RESERVED");
+        reservation.setResDate(LocalDate.of(2026, 12, 24));
+        reservation.setResTime(LocalTime.of(14, 0));
+        return reservation;
     }
 
     private Reservation pickupReservation(String status) {

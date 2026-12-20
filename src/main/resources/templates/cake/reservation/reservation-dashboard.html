@@ -72,6 +72,11 @@
                                 hx-vals='{"range":"all"}'>
                                 전체
                             </button>
+                            <button class="chip" type="button" data-range="christmas" aria-pressed="false"
+                                hx-get="/reservations/christmas" hx-target="#list" hx-swap="innerHTML"
+                                hx-vals='{"range":"christmas"}'>
+                                <img class="chip-image" th:src="@{/images/charlotte-snowflake.png}" alt="크리스마스">
+                            </button>
                             <div id="date-popover" class="date-popover hidden">
                                 <input type="date" id="pickDate" name="date" hx-get="/reservations/list"
                                     hx-target="#list" hx-swap="innerHTML" hx-trigger="change"

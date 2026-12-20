@@ -18,12 +18,17 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.*;
 
 @Service
 @Slf4j
 //@RequiredArgsConstructor
 public class ReservationService {
+    // 크리스마스 그래프 시간 범위
+    private static final int CHRISTMAS_FIRST_HOUR = 9;
+    private static final int CHRISTMAS_LAST_HOUR = 19;
+
     private final ReservationMapper reservationMapper;
     private final CakeStockMapper cakeStockMapper;
     private final CakeMovementMapper cakeMovementMapper;
@@ -48,8 +53,9 @@ public class ReservationService {
 
         log.info("현재 적용된 리미터 구현체 = {}", reservationConcurrencyGuard.getClass().getSimpleName());
 
-        if (!reservationConcurrencyGuard.tryAcquireSlot(reservation.getResDate(),
-                reservation.getResTime())) {
+        // 대기는 예약 한도가 찼을 때 받는 것이라 한도를 검사하지 않는다
+        if (!"WAITING".equals(reservation.getStatus())
+                && !reservationConcurrencyGuard.tryAcquireSlot(reservation.getResDate(), reservation.getResTime())) {
             throw new IllegalArgumentException("예약 가능 수량을 초과했습니다.");
         }
 
@@ -58,6 +64,9 @@ public class ReservationService {
 
         if(reservation.getCakeSize() == 0) {
             reservation.setCakeSize(2);
+        }
+        if(reservation.getStatus() == null) {
+            reservation.setStatus("RESERVED");
         }
         int rows = reservationMapper.insert(reservation);
 
@@ -384,5 +393,136 @@ public class ReservationService {
         for (Reservation reservation : reservations) {
             create(reservation);
         }
+    }
+
+    // 크리스마스 예약 화면: waiting이 false면 예약(예약완료·픽업완료), true면 대기 목록
+    // pickupOrder가 true면 픽업 시간순, false면 등록순
+    public List<Reservation> findChristmasList(LocalDate date, boolean waiting, boolean pickupOrder) {
+        return reservationMapper.findChristmasList(date, waiting, pickupOrder);
+    }
+
+    // 크리스마스 수정 창 저장: 정보 수정과 상태 변경(예약↔픽업, 대기→예약)을 한 트랜잭션으로 처리한다.
+    // 픽업→예약은 취소 이유 없이 실수 정정(MISTAKE)으로 처리한다.
+    // 대기→예약은 상태를 바꾼 뒤 예약 한도 자리를 잡고, 꽉 찼으면 FULL로 실패해 전체가 되돌아간다.
+    // (한도 카운터는 메모리라 되돌아가지 않으므로, 상태 변경이 확실히 된 다음 마지막에 자리를 잡는다)
+    @Transactional
+    public void updateChristmas(Long id, Reservation reservation, String status) {
+        if (!"RESERVED".equals(status) && !"PICKED_UP".equals(status)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "알 수 없는 예약 상태입니다.");
+        }
+        Reservation current = reservationMapper.findById(id);
+        if (current == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "예약을 찾을 수 없습니다.");
+        }
+        boolean waitingToReserved = "WAITING".equals(current.getStatus());
+        if (waitingToReserved && !"RESERVED".equals(status)) {
+            // 대기에서 바로 픽업으로 가지 않는다
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "대기는 예약으로만 바꿀 수 있습니다.");
+        }
+        // 연락처를 비워 두면 기존 연락처를 그대로 둔다 (update는 null인 값을 바꾸지 않음)
+        if (reservation.getContact() != null && reservation.getContact().isBlank()) {
+            reservation.setContact(null);
+        }
+        update(id, reservation);
+
+        if (waitingToReserved) {
+            if (reservationMapper.changeStatus(id, "WAITING", "RESERVED") != 1) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "예약 상태가 바뀌었습니다.");
+            }
+            Reservation saved = reservationMapper.findById(id);
+            if (!reservationConcurrencyGuard.tryAcquireSlot(saved.getResDate(), saved.getResTime())) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "FULL");
+            }
+            return;
+        }
+        if (status.equals(current.getStatus())) {
+            return;
+        }
+        if ("PICKED_UP".equals(status)) {
+            pickup(id);
+        } else {
+            cancelPickup(id, "MISTAKE");
+        }
+    }
+
+    // 크리스마스 추가 창 저장: 연락처 형식(010-XXXX-XXXX)을 확인하고, 완전히 같은 예약은 막은 뒤 기존 create로 저장한다.
+    // 상태는 요청 값과 상관없이 서버가 정한다 (대기 칸이면 WAITING, 예약 칸이면 RESERVED).
+    // 실패 사유는 ResponseStatusException의 reason(INVALID_PHONE, DUPLICATE, FULL)으로 알린다.
+    @Transactional
+    public void createChristmas(Reservation reservation, boolean waiting) {
+        reservation.setStatus(waiting ? "WAITING" : "RESERVED");
+        String contact = reservation.getContact();
+        if (contact == null || !contact.matches("010-\\d{4}-\\d{4}")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "INVALID_PHONE");
+        }
+
+        if (existsExactSameReservation(reservation)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "DUPLICATE");
+        }
+        try {
+            create(reservation);
+        } catch (IllegalArgumentException e) {
+            // create는 예약 한도를 넘으면 IllegalArgumentException을 던진다
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "FULL");
+        }
+    }
+
+    // 크리스마스 수정 창 삭제: 픽업완료 예약은 픽업 이력이 남아 있어 삭제하지 않는다.
+    public void deleteChristmas(Long id) {
+        Reservation reservation = reservationMapper.findById(id);
+        if (reservation == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "예약을 찾을 수 없습니다.");
+        }
+        if ("PICKED_UP".equals(reservation.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "픽업 취소 후 삭제할 수 있어요.");
+        }
+        delete(id);
+    }
+
+    // 크리스마스 3일의 시간별(9~19시) 예약 수. 예약이 없는 시간은 0
+    public Map<LocalDate, Map<Integer, Integer>> countChristmasByDateAndHour() {
+        List<LocalDate> dates = christmasDates();
+        Map<LocalDate, Map<Integer, Integer>> counts = new LinkedHashMap<>();
+        for (LocalDate date : dates) {
+            counts.put(date, emptyHourlyCounts());
+        }
+
+        List<ReservationCountDto> rows =
+                reservationMapper.countChristmasByHour(dates.get(0), dates.get(dates.size() - 1));
+        for (ReservationCountDto row : rows) {
+            Map<Integer, Integer> hourlyCounts = counts.get(row.resDate());
+            int hour = row.resTime().getHour();
+            // 그래프에 없는 시간(9시 이전, 19시 이후)은 넣지 않는다
+            if (hourlyCounts != null && hourlyCounts.containsKey(hour)) {
+                hourlyCounts.put(hour, row.count());
+            }
+        }
+        return counts;
+    }
+
+    // 화면에 보여줄 날짜: 요청 날짜가 12/23~25면 그 날짜, 아니면 오늘(12/23~25일 때) 또는 23일
+    public LocalDate selectChristmasDate(LocalDate requested) {
+        List<LocalDate> dates = christmasDates();
+        if (requested != null && dates.contains(requested)) {
+            return requested;
+        }
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Seoul"));
+        if (dates.contains(today)) {
+            return today;
+        }
+        return dates.get(0);
+    }
+
+    private List<LocalDate> christmasDates() {
+        int year = LocalDate.now(ZoneId.of("Asia/Seoul")).getYear();
+        return List.of(LocalDate.of(year, 12, 23), LocalDate.of(year, 12, 24), LocalDate.of(year, 12, 25));
+    }
+
+    private Map<Integer, Integer> emptyHourlyCounts() {
+        Map<Integer, Integer> hourlyCounts = new LinkedHashMap<>();
+        for (int hour = CHRISTMAS_FIRST_HOUR; hour <= CHRISTMAS_LAST_HOUR; hour++) {
+            hourlyCounts.put(hour, 0);
+        }
+        return hourlyCounts;
     }
 }

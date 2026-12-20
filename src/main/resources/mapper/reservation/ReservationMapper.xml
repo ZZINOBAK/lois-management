@@ -34,6 +34,7 @@
         FROM reservations r
         JOIN cakes c
         ON r.cake_id = c.id
+        WHERE r.status IN ('RESERVED', 'PICKED_UP')
         ORDER BY r.id DESC
         LIMIT #{size}
         OFFSET #{offset}
@@ -41,7 +42,8 @@
 
     <select id="countAll" resultType="int">
         SELECT COUNT(*)
-        FROM reservations;
+        FROM reservations
+        WHERE status IN ('RESERVED', 'PICKED_UP')
     </select>
 
     <select id="findAllCakeFlavor" resultType="Cake">
@@ -197,6 +199,7 @@
         JOIN cakes c ON r.cake_id = c.id
         WHERE r.res_date = #{date}
         AND (r.contact IS NULL OR r.contact != 'ON_SITE')
+        AND r.status IN ('RESERVED', 'PICKED_UP')
         ORDER BY r.res_time ASC
     </select>
 
@@ -218,6 +221,7 @@
         FROM reservations r
         JOIN cakes c ON r.cake_id = c.id
         WHERE r.res_date >= #{fromDate}
+        AND r.status IN ('RESERVED', 'PICKED_UP')
         ORDER BY r.res_date ASC, r.res_time ASC
     </select>
 
@@ -241,6 +245,7 @@
         JOIN cakes c ON r.cake_id = c.id
         WHERE r.res_date = #{date}
         AND (r.contact IS NULL OR r.contact != 'ON_SITE')
+        AND r.status IN ('RESERVED', 'PICKED_UP')
         ORDER BY r.res_time ASC
     </select>
 
@@ -264,6 +269,7 @@
         FROM reservations r
         JOIN cakes c ON r.cake_id = c.id
         WHERE r.res_date = #{date}
+        AND r.status IN ('RESERVED', 'PICKED_UP')
         ORDER BY r.created_at DESC, r.id DESC
     </select>
 
@@ -275,6 +281,7 @@
         FROM reservations r
         JOIN cakes c ON r.cake_id = c.id
         WHERE r.res_date >= CURDATE()
+        AND r.status IN ('RESERVED', 'PICKED_UP')
         ORDER BY r.created_at DESC, r.id DESC
     </select>
 
@@ -286,6 +293,7 @@
         FROM reservations r
         JOIN cakes c ON r.cake_id = c.id
         WHERE r.res_date = #{date}
+        AND r.status IN ('RESERVED', 'PICKED_UP')
         ORDER BY r.created_at DESC, r.id DESC
     </select>
 
@@ -341,13 +349,54 @@
         COUNT(*) AS count
         FROM reservations
         WHERE res_date BETWEEN #{startDate} AND #{endDate}
+        AND status IN ('RESERVED', 'PICKED_UP')
         GROUP BY res_date, res_time
+    </select>
+
+    <!-- 크리스마스 예약 목록: 예약(예약완료·픽업완료) 또는 대기, 현장판매 제외, 등록순 또는 픽업순 -->
+    <select id="findChristmasList" resultType="Reservation">
+        SELECT
+        r.*,
+        c.flavor AS cakeFlavor
+        FROM reservations r
+        JOIN cakes c ON r.cake_id = c.id
+        WHERE r.res_date = #{date}
+        <choose>
+            <when test="waiting">
+                AND r.status = 'WAITING'
+            </when>
+            <otherwise>
+                AND r.status IN ('RESERVED', 'PICKED_UP')
+            </otherwise>
+        </choose>
+        AND (r.contact IS NULL OR r.contact != 'ON_SITE')
+        <choose>
+            <when test="pickupOrder">
+                ORDER BY r.res_time ASC, r.created_at ASC, r.id ASC
+            </when>
+            <otherwise>
+                ORDER BY r.created_at ASC, r.id ASC
+            </otherwise>
+        </choose>
+    </select>
+
+    <!-- 크리스마스 시간별 예약 수: 예약완료·픽업완료만, 현장판매 제외, 1시간 단위 -->
+    <select id="countChristmasByHour" resultType="com.lois.management.domain.reservation.dto.ReservationCountDto">
+        SELECT
+        res_date AS resDate,
+        MAKETIME(HOUR(res_time), 0, 0) AS resTime,
+        COUNT(*) AS count
+        FROM reservations
+        WHERE res_date BETWEEN #{startDate} AND #{endDate}
+        AND status IN ('RESERVED', 'PICKED_UP')
+        AND (contact IS NULL OR contact != 'ON_SITE')
+        GROUP BY res_date, MAKETIME(HOUR(res_time), 0, 0)
     </select>
 
     <!-- 삽입/수정 -->
     <insert id="insert" parameterType="Reservation" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO reservations (res_date, res_time, cake_id, cake_size, contact, paid, note, contact_suffix, status)
-        VALUES (#{resDate}, #{resTime}, #{cakeId}, #{cakeSize}, #{contact}, #{paid}, #{note}, #{contactSuffix}, 'RESERVED')
+        VALUES (#{resDate}, #{resTime}, #{cakeId}, #{cakeSize}, #{contact}, #{paid}, #{note}, #{contactSuffix}, #{status})
     </insert>
 
     <insert id="insertOnSite" parameterType="Reservation" useGeneratedKeys="true" keyProperty="id">
