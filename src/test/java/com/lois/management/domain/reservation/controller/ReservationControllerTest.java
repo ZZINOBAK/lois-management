@@ -334,6 +334,55 @@ class ReservationControllerTest {
     }
 
     @Test
+    void 크리스마스_추가창은_탭_날짜와_맛_목록을_담는다() throws Exception {
+        // given
+        LocalDate christmasEve = LocalDate.of(christmasYear(), 12, 24);
+        when(reservationService.selectChristmasDate(christmasEve)).thenReturn(christmasEve);
+
+        // when
+        mockMvc.perform(get("/reservations/christmas-new").param("date", christmasEve.toString())
+                        .with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk());
+
+        // then
+        verify(reservationService).findAllCakeFlavor();
+    }
+
+    @Test
+    void 크리스마스_추가는_입력값을_서비스에_넘기고_같은_날짜로_돌아온다() throws Exception {
+        // given
+        LocalDate christmasEve = LocalDate.of(christmasYear(), 12, 24);
+        when(reservationService.countChristmasByDateAndHour()).thenReturn(christmasCounts());
+        when(reservationService.selectChristmasDate(christmasEve)).thenReturn(christmasEve);
+
+        // when
+        mockMvc.perform(christmasCreateRequest(christmasEve))
+                .andExpect(status().isOk());
+
+        // then
+        org.mockito.ArgumentCaptor<Reservation> saved = org.mockito.ArgumentCaptor.forClass(Reservation.class);
+        verify(reservationService).createChristmas(saved.capture());
+        org.assertj.core.api.Assertions.assertThat(saved.getValue())
+                .extracting(Reservation::getContact, Reservation::getCakeSize, Reservation::getResDate)
+                .containsExactly("010-1234-5678", 1, christmasEve);
+        verify(reservationService).findChristmasList(christmasEve, false, false);
+    }
+
+    @Test
+    void 크리스마스_추가가_실패하면_사유를_헤더로_보낸다() throws Exception {
+        // given
+        LocalDate christmasEve = LocalDate.of(christmasYear(), 12, 24);
+        doThrow(new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.CONFLICT, "DUPLICATE"))
+                .when(reservationService).createChristmas(any(Reservation.class));
+
+        // when & then
+        mockMvc.perform(christmasCreateRequest(christmasEve))
+                .andExpect(status().isConflict())
+                .andExpect(header().string("X-Christmas-Error", "DUPLICATE"));
+    }
+
+    @Test
     void 대시보드에_크리스마스_탭이_있다() throws Exception {
         // when
         String html = mockMvc.perform(get("/reservations").with(user("admin").roles("ADMIN")))
@@ -343,6 +392,16 @@ class ReservationControllerTest {
         // then
         org.assertj.core.api.Assertions.assertThat(html)
                 .contains("data-range=\"christmas\"", "hx-get=\"/reservations/christmas\"", "크리스마스");
+    }
+
+    private org.springframework.test.web.servlet.RequestBuilder christmasCreateRequest(LocalDate date) {
+        return org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/reservations/christmas")
+                .param("cakeId", "3").param("cakeSize", "1")
+                .param("resDate", date.toString()).param("resTime", "11:00")
+                .param("contact", "010-1234-5678")
+                .param("paid", "false").param("note", "")
+                .param("date", date.toString())
+                .with(user("admin").roles("ADMIN")).with(csrf());
     }
 
     private int christmasYear() {

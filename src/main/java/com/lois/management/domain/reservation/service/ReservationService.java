@@ -424,6 +424,26 @@ public class ReservationService {
         }
     }
 
+    // 크리스마스 추가 창 저장: 연락처 형식(010-XXXX-XXXX)을 확인하고, 완전히 같은 예약은 막은 뒤 기존 create로 저장한다.
+    // 실패 사유는 ResponseStatusException의 reason(INVALID_PHONE, DUPLICATE, FULL)으로 알린다.
+    @Transactional
+    public void createChristmas(Reservation reservation) {
+        String contact = reservation.getContact();
+        if (contact == null || !contact.matches("010-\\d{4}-\\d{4}")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "INVALID_PHONE");
+        }
+
+        if (existsExactSameReservation(reservation)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "DUPLICATE");
+        }
+        try {
+            create(reservation);
+        } catch (IllegalArgumentException e) {
+            // create는 예약 한도를 넘으면 IllegalArgumentException을 던진다
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "FULL");
+        }
+    }
+
     // 크리스마스 수정 창 삭제: 픽업완료 예약은 픽업 이력이 남아 있어 삭제하지 않는다.
     public void deleteChristmas(Long id) {
         Reservation reservation = reservationMapper.findById(id);

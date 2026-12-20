@@ -221,10 +221,35 @@ document.body.addEventListener('htmx:responseError', (e) => {
     const message = form.querySelector('[data-christmas-edit-error]')
     const status = e.detail.xhr.status
     const deleting = String(e.detail.requestConfig?.verb || '').toLowerCase() === 'delete'
+    // 추가 창은 서버가 X-Christmas-Error 헤더로 실패 사유를 보낸다
+    const reason = form.matches('[data-christmas-create]') ? e.detail.xhr.getResponseHeader('X-Christmas-Error') : null
     message.textContent =
+        reason === 'DUPLICATE' ? '이미 예약된 건입니다.' :
+        reason === 'FULL' ? '이 시간은 예약이 꽉 찼어요.' :
+        reason === 'INVALID_PHONE' ? '연락처 4자리를 모두 숫자로 입력해 주세요.' :
         status === 409 ? (deleting ? '픽업 취소 후 삭제할 수 있어요.' : '예약 상태가 바뀌었어요. 창을 닫고 화면을 확인해 주세요.') :
         status === 400 ? '입력한 값을 확인해 주세요.' :
         status === 404 ? '예약을 찾을 수 없어요. 이미 삭제되었을 수 있어요.' :
         '처리하지 못했어요. 잠시 후 다시 시도해 주세요.'
     message.hidden = false
+})
+
+// 크리스마스 추가 창 연락처: 숫자만 남기고, 4자리를 채우면 다음 칸으로 이동한다.
+// 두 칸을 합친 010-XXXX-XXXX를 숨은 contact 칸에 넣어 서버로 보낸다.
+// 빈 칸에서 지우기(Backspace)를 누르면 앞 칸으로 돌아간다.
+document.body.addEventListener('input', (e) => {
+    const part = e.target.closest?.('[data-phone-part]')
+    if (!part) return
+    part.value = part.value.replace(/[^0-9]/g, '').slice(0, 4)
+    const form = part.closest('form')
+    const parts = [...form.querySelectorAll('[data-phone-part]')]
+    form.querySelector('[data-phone-contact]').value = '010-' + parts.map(p => p.value).join('-')
+    if (part.value.length === 4) parts[parts.indexOf(part) + 1]?.focus()
+})
+
+document.body.addEventListener('keydown', (e) => {
+    const part = e.target.closest?.('[data-phone-part]')
+    if (!part || e.key !== 'Backspace' || part.value !== '') return
+    const parts = [...part.closest('form').querySelectorAll('[data-phone-part]')]
+    parts[parts.indexOf(part) - 1]?.focus()
 })

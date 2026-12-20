@@ -867,3 +867,71 @@
 .christmas-edit__btn--primary { border-color: #702440; background: #702440; color: #fff; }
 .christmas-edit__btn--danger { border-color: #e3b5b5; color: #b3261e; }
 .christmas-edit__btn:disabled { opacity: .45; cursor: not-allowed; }
+
+/* ===== 크리스마스 예약 추가 창 (수정 창 스타일 재사용) ===== */
+[data-christmas-create] .christmas-edit__actions { justify-content: flex-end; }
+/* 추가 창: 맛 4열·시간 8열이 들어가도록 넓히고, 아이패드처럼 화면이 낮아도 저장 버튼이 보이게 세로를 줄인다 */
+.christmas-edit-dialog:has([data-christmas-create]) { width: min(620px, calc(100vw - 32px)); }
+.christmas-edit-dialog { max-height: calc(100dvh - 32px); }
+[data-christmas-create].christmas-edit { gap: 12px; padding: 18px 20px; }
+[data-christmas-create] .christmas-edit__fields { gap: 10px 14px; }
+[data-christmas-create] .christmas-pick__label { min-height: 34px; padding: 4px 6px; }
+/* 그래도 넘치면 창 안에서 스크롤하고, 저장·닫기 줄은 아래에 붙어 있게 한다 */
+[data-christmas-create] .christmas-edit__actions {
+    position: sticky;
+    bottom: 0;
+    margin: 0 -20px -18px;
+    padding: 10px 20px 18px;
+    background: #fff;
+}
+.christmas-add:not(:disabled) { cursor: pointer; }
+
+/* 맛·시간 선택 버튼: 라디오는 숨기고 라벨을 버튼처럼 보여 준다 */
+.christmas-pick { clear: both; display: grid; gap: 6px; }
+.christmas-pick--flavor { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.christmas-pick--time { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+/* 상위 .christmas-edit__choice label(inline-flex) 규칙을 덮어써 칸을 꽉 채운다 */
+.christmas-edit__choice .christmas-pick__item { position: relative; display: block; margin: 0; }
+.christmas-pick__item input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.christmas-pick__label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 38px;
+    padding: 6px 8px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    background: #fff;
+    font-size: 14px;
+    color: #333;
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+}
+.christmas-pick--flavor .christmas-pick__label { justify-content: flex-start; }
+.christmas-pick__item input:checked + .christmas-pick__label {
+    border-color: #702440;
+    background: #f7eef1;
+    color: #702440;
+    font-weight: 600;
+    box-shadow: inset 0 0 0 1px #702440;
+}
+.christmas-pick__item input:focus-visible + .christmas-pick__label { outline: 2px solid #702440; outline-offset: 2px; }
+.christmas-pick__chip { flex: none; width: 14px; height: 14px; margin-left: 0; }
+/* legend가 float이라 flex 상자가 옆으로 밀리지 않도록 줄을 넘긴다 */
+.christmas-phone { clear: both; display: flex; align-items: center; gap: 8px; font-size: 15px; color: #333; }
+.christmas-phone__prefix { font-variant-numeric: tabular-nums; }
+.christmas-phone input {
+    width: 72px;
+    padding: 8px 10px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font: inherit;
+    font-size: 15px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 1px;
+}

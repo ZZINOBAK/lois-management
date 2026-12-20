@@ -20,6 +20,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.bind.support.SessionStatus;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.DayOfWeek;
@@ -164,25 +165,13 @@ public class ReservationController {
 
     @PatchMapping("/{id}/christmas") // 크리스마스 수정 창 저장 (정보 + 상태), 저장 후 크리스마스 화면 유지
     public String updateChristmas(@PathVariable("id") Long id,
-                                  @RequestParam("resDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate resDate,
-                                  @RequestParam("resTime") @DateTimeFormat(pattern = "HH:mm") LocalTime resTime,
-                                  @RequestParam("cakeSize") int cakeSize,
-                                  @RequestParam(name = "contact", required = false) String contact,
-                                  @RequestParam("paid") boolean paid,
-                                  @RequestParam(name = "note", required = false) String note,
+                                  @ModelAttribute Reservation reservation,
                                   @RequestParam("status") String status,
                                   @RequestParam(name = "date", required = false)
                                   @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
                                   @RequestParam(name = "reservedSort", defaultValue = "created") String reservedSort,
                                   @RequestParam(name = "waitingSort", defaultValue = "created") String waitingSort,
                                   Model model) {
-        Reservation reservation = new Reservation();
-        reservation.setResDate(resDate);
-        reservation.setResTime(resTime);
-        reservation.setCakeSize(cakeSize);
-        reservation.setContact(contact);
-        reservation.setPaid(paid);
-        reservation.setNote(note);
         reservationService.updateChristmas(id, reservation, status);
 
         addChristmasModel(model, date, reservedSort, waitingSort);
@@ -197,6 +186,36 @@ public class ReservationController {
                                   @RequestParam(name = "waitingSort", defaultValue = "created") String waitingSort,
                                   Model model) {
         reservationService.deleteChristmas(id);
+
+        addChristmasModel(model, date, reservedSort, waitingSort);
+        return "cake/reservation/fragments/christmas :: christmas";
+    }
+
+    @GetMapping("/christmas-new") // 크리스마스 예약 추가 창 (날짜는 선택된 탭 날짜로 고정)
+    public String showChristmasCreate(@RequestParam(name = "date", required = false)
+                                      @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+                                      Model model) {
+        model.addAttribute("resDate", reservationService.selectChristmasDate(date));
+        model.addAttribute("cakes", reservationService.findAllCakeFlavor());
+        return "cake/reservation/fragments/christmas :: christmasCreate";
+    }
+
+    @PostMapping("/christmas") // 크리스마스 예약 추가 저장 (기존 create 사용), 저장 후 크리스마스 화면 유지
+    public String createChristmas(@ModelAttribute Reservation reservation,
+                                  @RequestParam(name = "date", required = false)
+                                  @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+                                  @RequestParam(name = "reservedSort", defaultValue = "created") String reservedSort,
+                                  @RequestParam(name = "waitingSort", defaultValue = "created") String waitingSort,
+                                  Model model,
+                                  HttpServletResponse response) {
+        try {
+            reservationService.createChristmas(reservation);
+        } catch (ResponseStatusException e) {
+            // 실패 시 화면을 바꾸지 않고 상태 코드와 사유 헤더만 보낸다 (창 안에 안내 표시, null 반환 = 화면 없음)
+            response.setStatus(e.getStatusCode().value());
+            response.setHeader("X-Christmas-Error", e.getReason());
+            return null;
+        }
 
         addChristmasModel(model, date, reservedSort, waitingSort);
         return "cake/reservation/fragments/christmas :: christmas";

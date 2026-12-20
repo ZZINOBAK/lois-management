@@ -688,6 +688,57 @@ class ReservationsServiceTest {
     }
 
     @Test
+    void 크리스마스추가시_연락처를_010형식으로_저장한다() {
+        // given
+        Reservation reservation = christmasNewReservation();
+        when(reservationConcurrencyGuard.tryAcquireSlot(reservation.getResDate(), reservation.getResTime())).thenReturn(true);
+        when(reservationMapper.insert(reservation)).thenReturn(1);
+
+        // when
+        reservationService.createChristmas(reservation);
+
+        // then
+        verify(reservationMapper).insert(argThat(r -> "010-1234-5678".equals(r.getContact())));
+    }
+
+    @Test
+    void 크리스마스추가시_연락처가_010형식이_아니면_예외가_발생한다() {
+        // given
+        Reservation reservation = christmasNewReservation();
+        reservation.setContact("010-12a4-5678");
+
+        // when & then
+        assertThatThrownBy(() -> reservationService.createChristmas(reservation))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        e -> assertThat(e.getReason()).isEqualTo("INVALID_PHONE"));
+    }
+
+    @Test
+    void 크리스마스추가시_완전히_같은_예약이_있으면_저장하지_않는다() {
+        // given
+        Reservation reservation = christmasNewReservation();
+        when(reservationMapper.existsExactSameReservation(reservation)).thenReturn(true);
+
+        // when & then
+        assertThatThrownBy(() -> reservationService.createChristmas(reservation))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        e -> assertThat(e.getReason()).isEqualTo("DUPLICATE"));
+        verify(reservationMapper, never()).insert(any(Reservation.class));
+    }
+
+    @Test
+    void 크리스마스추가시_예약한도를_넘으면_예외가_발생한다() {
+        // given
+        Reservation reservation = christmasNewReservation();
+        when(reservationConcurrencyGuard.tryAcquireSlot(reservation.getResDate(), reservation.getResTime())).thenReturn(false);
+
+        // when & then
+        assertThatThrownBy(() -> reservationService.createChristmas(reservation))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        e -> assertThat(e.getReason()).isEqualTo("FULL"));
+    }
+
+    @Test
     void 크리스마스삭제시_픽업완료면_예외가_발생한다() {
         // given
         when(reservationMapper.findById(7L)).thenReturn(pickupReservation("PICKED_UP"));
@@ -805,6 +856,17 @@ class ReservationsServiceTest {
         movement.setMoveType(moveType);
         movement.setStockChanged(stockChanged);
         return movement;
+    }
+
+    private Reservation christmasNewReservation() {
+        Reservation reservation = new Reservation();
+        reservation.setCakeId(3L);
+        reservation.setCakeSize(1);
+        reservation.setResDate(LocalDate.of(2026, 12, 24));
+        reservation.setResTime(LocalTime.of(11, 0));
+        reservation.setContact("010-1234-5678");
+        reservation.setPaid(false);
+        return reservation;
     }
 
     private Reservation pickupReservation(String status) {

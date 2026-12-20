@@ -50,7 +50,7 @@
     <dialog id="christmas-edit-dialog" class="christmas-edit-dialog" data-christmas-edit-dialog aria-label="예약 수정"></dialog>
 </section>
 
-<!-- 예약·대기 공통 표 (열 구조 동일). 추가 버튼과 대기 칸 예약 버튼은 다음 단계 전까지 누를 수 없다 -->
+<!-- 예약·대기 공통 표 (열 구조 동일). 대기 칸의 추가·예약 버튼은 다음 단계 전까지 누를 수 없다 -->
 <!-- 정렬 버튼은 이 칸의 정렬만 바꾸고, 다른 칸의 정렬과 날짜는 그대로 넘긴다 -->
 <section th:fragment="christmasTable(title, rows, waiting, sort)" class="christmas-table">
     <header class="christmas-table__head">
@@ -73,7 +73,10 @@
                             : @{/reservations/christmas(date=${selectedDate}, reservedSort='pickup', waitingSort=${waitingSort})}"
                         hx-target="#list" hx-swap="innerHTML">픽업순</button>
             </span>
-            <button type="button" class="christmas-add" disabled th:attr="aria-label=|${title} 추가|">+</button>
+            <button th:unless="${waiting}" type="button" class="christmas-add" th:attr="aria-label=|${title} 추가|"
+                    th:hx-get="@{/reservations/christmas-new(date=${selectedDate})}"
+                    hx-target="#christmas-edit-dialog" hx-swap="innerHTML">+</button>
+            <button th:if="${waiting}" type="button" class="christmas-add" disabled th:attr="aria-label=|${title} 추가|">+</button>
         </div>
     </header>
 
@@ -170,6 +173,80 @@
         </div>
         <button type="button" class="christmas-edit__btn" data-christmas-edit-close>닫기</button>
         <button type="submit" class="christmas-edit__btn christmas-edit__btn--primary">저장</button>
+    </footer>
+</form>
+
+<!-- 예약 추가 창: 날짜는 탭 날짜로 고정. 저장은 기존 예약 생성 로직(create)을 쓴다 -->
+<form th:fragment="christmasCreate" class="christmas-edit" data-christmas-create
+      th:hx-post="@{/reservations/christmas}"
+      hx-target="#list" hx-swap="innerHTML" hx-include="#christmas-state"
+      hx-disabled-elt="#christmas-create-submit">
+    <header class="christmas-edit__head">
+        <h2 class="christmas-edit__title">예약 추가</h2>
+        <span class="christmas-edit__flavor" th:text="${#temporals.format(resDate, 'M월 d일')}">12월 24일</span>
+    </header>
+    <input type="hidden" name="resDate" th:value="${resDate}">
+
+    <div class="christmas-edit__fields">
+        <!-- 맛: 제작현황과 같은 맛별 색 칩을 붙인 버튼 -->
+        <fieldset class="christmas-edit__choice christmas-edit__field--wide">
+            <legend>맛</legend>
+            <div class="christmas-pick christmas-pick--flavor">
+                <label class="christmas-pick__item" th:each="c : ${cakes}">
+                    <input type="radio" name="cakeId" th:value="${c.id}" required>
+                    <span class="christmas-pick__label">
+                        <i class="mk-chip christmas-pick__chip" th:classappend="|mk-${c.code}|"></i>
+                        <span th:text="${c.flavor}">가나슈</span>
+                    </span>
+                </label>
+            </div>
+        </fieldset>
+        <!-- 시간: 9:00 ~ 19:30, 30분 단위 버튼 -->
+        <fieldset class="christmas-edit__choice christmas-edit__field--wide">
+            <legend>시간</legend>
+            <div class="christmas-pick christmas-pick--time">
+                <label class="christmas-pick__item" th:each="i : ${#numbers.sequence(0, 21)}"
+                       th:with="slot=${T(java.time.LocalTime).of(9, 0).plusMinutes(30 * i)}">
+                    <input type="radio" name="resTime" th:value="${#temporals.format(slot, 'HH:mm')}" required>
+                    <span class="christmas-pick__label" th:text="${#temporals.format(slot, 'H:mm')}">9:00</span>
+                </label>
+            </div>
+        </fieldset>
+        <fieldset class="christmas-edit__choice">
+            <legend>호수</legend>
+            <label><input type="radio" name="cakeSize" value="1"> 1호</label>
+            <label><input type="radio" name="cakeSize" value="2" checked> 2호</label>
+        </fieldset>
+        <fieldset class="christmas-edit__choice">
+            <legend>결제</legend>
+            <label><input type="radio" name="paid" value="true"> 결O</label>
+            <label><input type="radio" name="paid" value="false" checked> 결X</label>
+        </fieldset>
+        <!-- 연락처: 010은 고정, 4자리를 채우면 다음 칸으로 이동. 두 칸을 합친 값(010-XXXX-XXXX)을 숨은 contact로 보낸다 -->
+        <fieldset class="christmas-edit__choice christmas-edit__field--wide">
+            <legend>연락처</legend>
+            <input type="hidden" name="contact" data-phone-contact>
+            <div class="christmas-phone">
+                <span class="christmas-phone__prefix">010</span>
+                <span aria-hidden="true">-</span>
+                <input type="text" data-phone-part inputmode="numeric" pattern="[0-9]{4}"
+                       maxlength="4" required aria-label="연락처 가운데 4자리" autocomplete="off">
+                <span aria-hidden="true">-</span>
+                <input type="text" data-phone-part inputmode="numeric" pattern="[0-9]{4}"
+                       maxlength="4" required aria-label="연락처 마지막 4자리" autocomplete="off">
+            </div>
+        </fieldset>
+        <label class="christmas-edit__field christmas-edit__field--wide">
+            <span>메모</span>
+            <textarea name="note" rows="2"></textarea>
+        </label>
+    </div>
+
+    <p class="christmas-edit__error" data-christmas-edit-error role="alert" hidden></p>
+
+    <footer class="christmas-edit__actions">
+        <button type="button" class="christmas-edit__btn" data-christmas-edit-close>닫기</button>
+        <button type="submit" id="christmas-create-submit" class="christmas-edit__btn christmas-edit__btn--primary">저장</button>
     </footer>
 </form>
 
