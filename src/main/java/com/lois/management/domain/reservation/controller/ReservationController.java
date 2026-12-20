@@ -163,7 +163,7 @@ public class ReservationController {
         return "cake/reservation/fragments/christmas :: christmasEdit";
     }
 
-    @PatchMapping("/{id}/christmas") // 크리스마스 수정 창 저장 (정보 + 상태), 저장 후 크리스마스 화면 유지
+    @PatchMapping("/{id}/christmas") // 크리스마스 수정 창 저장 (정보 + 상태, 대기→예약 포함), 저장 후 크리스마스 화면 유지
     public String updateChristmas(@PathVariable("id") Long id,
                                   @ModelAttribute Reservation reservation,
                                   @RequestParam("status") String status,
@@ -171,8 +171,16 @@ public class ReservationController {
                                   @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
                                   @RequestParam(name = "reservedSort", defaultValue = "created") String reservedSort,
                                   @RequestParam(name = "waitingSort", defaultValue = "created") String waitingSort,
-                                  Model model) {
-        reservationService.updateChristmas(id, reservation, status);
+                                  Model model,
+                                  HttpServletResponse response) {
+        try {
+            reservationService.updateChristmas(id, reservation, status);
+        } catch (ResponseStatusException e) {
+            // 실패 시 화면을 바꾸지 않고 상태 코드와 사유 헤더만 보낸다 (창 안에 안내 표시, null 반환 = 화면 없음)
+            response.setStatus(e.getStatusCode().value());
+            response.setHeader("X-Christmas-Error", e.getReason());
+            return null;
+        }
 
         addChristmasModel(model, date, reservedSort, waitingSort);
         return "cake/reservation/fragments/christmas :: christmas";

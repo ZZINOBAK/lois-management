@@ -800,6 +800,9 @@
 }
 .christmas-row__done { font-size: 12px; color: var(--christmas-muted); white-space: nowrap; }
 .christmas-row__btn--edit { padding: 8px 10px; cursor: pointer; }
+/* 대기 행: 예약·삭제 두 버튼이 버튼 칸(86px)에 들어가도록 좌우 여백을 줄인다 */
+.christmas-row__btn--delete { cursor: pointer; color: #a33a3a; }
+.christmas-row__action:has(.christmas-row__btn--delete) .christmas-row__btn { padding: 8px 6px; }
 
 /* 픽업완료: 흐리게 + 시간·맛 취소선 */
 /* 픽업완료: 시간~호수 칸만 흐리게 + 취소선 (연번·수정 버튼은 그대로) */
@@ -870,14 +873,15 @@
 
 /* ===== 크리스마스 예약 추가 창 (수정 창 스타일 재사용) ===== */
 [data-christmas-create] .christmas-edit__actions { justify-content: flex-end; }
-/* 추가 창: 맛 4열·시간 8열이 들어가도록 넓히고, 아이패드처럼 화면이 낮아도 저장 버튼이 보이게 세로를 줄인다 */
-.christmas-edit-dialog:has([data-christmas-create]) { width: min(620px, calc(100vw - 32px)); }
-.christmas-edit-dialog { max-height: calc(100dvh - 32px); }
-[data-christmas-create].christmas-edit { gap: 12px; padding: 18px 20px; }
-[data-christmas-create] .christmas-edit__fields { gap: 10px 14px; }
-[data-christmas-create] .christmas-pick__label { min-height: 34px; padding: 4px 6px; }
+/* 대기 → 예약 창은 삭제 버튼이 없으므로 닫기·예약하기를 오른쪽에 둔다 */
+.christmas-edit__actions:not(:has(.christmas-edit__delete)) { justify-content: flex-end; }
+/* 추가·수정 창 공통: 맛 4열·시간 8열이 들어가도록 넓히고, 아이패드처럼 화면이 낮아도 저장 버튼이 보이게 세로를 줄인다 */
+.christmas-edit-dialog { width: min(620px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); }
+.christmas-edit { gap: 12px; padding: 18px 20px; }
+.christmas-edit .christmas-edit__fields { gap: 10px 14px; }
+.christmas-edit .christmas-pick__label { min-height: 34px; padding: 4px 6px; }
 /* 그래도 넘치면 창 안에서 스크롤하고, 저장·닫기 줄은 아래에 붙어 있게 한다 */
-[data-christmas-create] .christmas-edit__actions {
+.christmas-edit .christmas-edit__actions {
     position: sticky;
     bottom: 0;
     margin: 0 -20px -18px;
@@ -890,6 +894,21 @@
 .christmas-pick { clear: both; display: grid; gap: 6px; }
 .christmas-pick--flavor { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .christmas-pick--time { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+/* 호수·결제·상태: 두 칸짜리 선택 버튼 */
+.christmas-pick--two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* 날짜: 년·월·일 선택 상자 */
+.christmas-date-select { clear: both; display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 6px; }
+.christmas-date-select select {
+    min-height: 34px;
+    padding: 4px 8px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    background: #fff;
+    font: inherit;
+    font-size: 15px;
+    color: #333;
+    font-variant-numeric: tabular-nums;
+}
 /* 상위 .christmas-edit__choice label(inline-flex) 규칙을 덮어써 칸을 꽉 채운다 */
 .christmas-edit__choice .christmas-pick__item { position: relative; display: block; margin: 0; }
 .christmas-pick__item input { position: absolute; opacity: 0; width: 1px; height: 1px; }

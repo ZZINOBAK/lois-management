@@ -316,6 +316,24 @@ class ReservationControllerTest {
     }
 
     @Test
+    void 크리스마스_수정이_실패하면_사유를_헤더로_보낸다() throws Exception {
+        // given
+        LocalDate christmasEve = LocalDate.of(christmasYear(), 12, 24);
+        doThrow(new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.CONFLICT, "FULL"))
+                .when(reservationService).updateChristmas(eq(1L), any(Reservation.class), eq("RESERVED"));
+
+        // when & then
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/reservations/1/christmas")
+                        .param("resDate", christmasEve.toString()).param("resTime", "14:00")
+                        .param("cakeSize", "2").param("paid", "false").param("status", "RESERVED")
+                        .param("date", christmasEve.toString())
+                        .with(user("admin").roles("ADMIN")).with(csrf()))
+                .andExpect(status().isConflict())
+                .andExpect(header().string("X-Christmas-Error", "FULL"));
+    }
+
+    @Test
     void 크리스마스_삭제는_삭제하고_같은_날짜로_돌아온다() throws Exception {
         // given
         LocalDate christmasEve = LocalDate.of(christmasYear(), 12, 24);

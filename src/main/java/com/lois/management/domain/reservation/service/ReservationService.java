@@ -401,8 +401,10 @@ public class ReservationService {
         return reservationMapper.findChristmasList(date, waiting, pickupOrder);
     }
 
-    // 크리스마스 수정 창 저장: 정보 수정과 상태 변경(예약↔픽업)을 한 트랜잭션으로 처리한다.
+    // 크리스마스 수정 창 저장: 정보 수정과 상태 변경(예약↔픽업, 대기→예약)을 한 트랜잭션으로 처리한다.
     // 픽업→예약은 취소 이유 없이 실수 정정(MISTAKE)으로 처리한다.
+    // 대기→예약은 상태를 바꾼 뒤 예약 한도 자리를 잡고, 꽉 찼으면 FULL로 실패해 전체가 되돌아간다.
+    // (한도 카운터는 메모리라 되돌아가지 않으므로, 상태 변경이 확실히 된 다음 마지막에 자리를 잡는다)
     @Transactional
     public void updateChristmas(Long id, Reservation reservation, String status) {
         if (!"RESERVED".equals(status) && !"PICKED_UP".equals(status)) {
@@ -412,12 +414,27 @@ public class ReservationService {
         if (current == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "예약을 찾을 수 없습니다.");
         }
+        boolean waitingToReserved = "WAITING".equals(current.getStatus());
+        if (waitingToReserved && !"RESERVED".equals(status)) {
+            // 대기에서 바로 픽업으로 가지 않는다
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "대기는 예약으로만 바꿀 수 있습니다.");
+        }
         // 연락처를 비워 두면 기존 연락처를 그대로 둔다 (update는 null인 값을 바꾸지 않음)
         if (reservation.getContact() != null && reservation.getContact().isBlank()) {
             reservation.setContact(null);
         }
         update(id, reservation);
 
+        if (waitingToReserved) {
+            if (reservationMapper.changeStatus(id, "WAITING", "RESERVED") != 1) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "예약 상태가 바뀌었습니다.");
+            }
+            Reservation saved = reservationMapper.findById(id);
+            if (!reservationConcurrencyGuard.tryAcquireSlot(saved.getResDate(), saved.getResTime())) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "FULL");
+            }
+            return;
+        }
         if (status.equals(current.getStatus())) {
             return;
         }
