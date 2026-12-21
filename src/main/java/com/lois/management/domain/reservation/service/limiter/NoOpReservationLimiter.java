@@ -56,7 +56,7 @@ public class NoOpReservationLimiter extends AbstractReservationCacheLimiter {
     }
 
     @Override
-    protected boolean doTryAcquireSlot(
+    protected boolean doTryAcceptReservation(
             LocalDate resDate,
             LocalTime resTime
     ) {

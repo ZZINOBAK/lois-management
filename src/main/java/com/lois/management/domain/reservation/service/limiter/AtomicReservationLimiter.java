@@ -63,7 +63,7 @@ public class AtomicReservationLimiter extends AbstractReservationCacheLimiter {
     }
 
     @Override
-    public boolean doTryAcquireSlot(LocalDate resDate, LocalTime resTime) {
+    public boolean doTryAcceptReservation(LocalDate resDate, LocalTime resTime) {
 //        if (!tryCheckFlag(resDate, resTime)) return false;
 
         String dailyCacheKey = resDate.toString();

@@ -48,7 +48,7 @@ class ReservationCreationLoggingTest {
 
     @Test void insertLogsOnlySqlFieldsAndGeneratedIdWithoutSelect() {
         Reservation r = reservation();
-        when(limiter.tryAcquireSlot(r.getResDate(), r.getResTime())).thenReturn(true);
+        when(limiter.tryAcceptReservation(r.getResDate(), r.getResTime())).thenReturn(true);
         when(mapper.insert(r)).thenAnswer(i -> { r.setId(72L); return 1; });
         service.create(r);
         assertThat(output()).contains("res_date=2026-10-16 res_time=15:30 cake_id=3 paid=true", "id=72 affectedRows=1 commit=미확인").doesNotContain("cake_size", "make_status", "pickup_status");
@@ -57,14 +57,14 @@ class ReservationCreationLoggingTest {
     }
     @Test void zeroRowsDoesNotChangeReturnOrInventId() {
         Reservation r = reservation();
-        when(limiter.tryAcquireSlot(any(), any())).thenReturn(true);
+        when(limiter.tryAcceptReservation(any(), any())).thenReturn(true);
         service.create(r);
         assertThat(output()).contains("id=null affectedRows=0", "event=반환행수확인");
         verify(mapper).insert(r); verifyNoMoreInteractions(mapper); safe();
     }
     @Test void sqlFailurePreservesExceptionAndDoesNotLogDbReturn() {
         Reservation r = reservation(); RuntimeException failure = new IllegalStateException("SECRET_EXCEPTION PRIVATE_NOTE");
-        when(limiter.tryAcquireSlot(any(), any())).thenReturn(true);
+        when(limiter.tryAcceptReservation(any(), any())).thenReturn(true);
         when(mapper.insert(r)).thenThrow(failure);
         assertThatThrownBy(() -> service.create(r)).isSameAs(failure);
         assertThat(output()).doesNotContain("event=DB처리반환");
@@ -76,7 +76,7 @@ class ReservationCreationLoggingTest {
     }
     @Test void limiterFailureIsNotReportedAsSqlFailure() {
         RuntimeException failure = new IllegalStateException("SECRET_EXCEPTION");
-        when(limiter.tryAcquireSlot(any(), any())).thenThrow(failure);
+        when(limiter.tryAcceptReservation(any(), any())).thenThrow(failure);
         assertThatThrownBy(() -> service.create(reservation())).isSameAs(failure);
         assertThat(output()).doesNotContain("stage=ReservationMapper.insert");
         verifyNoInteractions(mapper); safe();

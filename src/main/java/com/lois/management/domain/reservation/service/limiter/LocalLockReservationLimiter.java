@@ -62,7 +62,7 @@ public class LocalLockReservationLimiter extends AbstractReservationCacheLimiter
 
 
     @Override
-    public boolean doTryAcquireSlot(LocalDate resDate, LocalTime resTime) {
+    public boolean doTryAcceptReservation(LocalDate resDate, LocalTime resTime) {
 //        // 1. [부모 검문소] 플래그 체크 ➡️ true면 진행
 //        if (!tryCheckFlag(resDate, resTime)) {
 //            return false;

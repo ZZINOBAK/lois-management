@@ -41,7 +41,7 @@ public abstract class AbstractReservationLimiter implements ReservationLimiter {
         System.out.println("🧹 모든 마감 플래그 초기화 완료");
     }
 
-    public final void deletePastSlot(LocalDate today) {
+    public final void clearPastClosedFlags(LocalDate today) {
         this.isClosedMap.keySet().removeIf(key -> {
             try {
                 // 시간대 키("2026-06-10:15")와 당일 키("2026-06-10")가 섞여 있을 수 있으므로
@@ -79,7 +79,7 @@ public abstract class AbstractReservationLimiter implements ReservationLimiter {
 
 
     @Override
-    public final boolean tryAcquireSlot(LocalDate resDate, LocalTime resTime) {
+    public final boolean tryAcceptReservation(LocalDate resDate, LocalTime resTime) {
         System.out.println("플래그 체크 시작");
         if (!tryCheckFlag(resDate, resTime)) {
             System.out.println("플래그 걸려있음");
@@ -87,10 +87,10 @@ public abstract class AbstractReservationLimiter implements ReservationLimiter {
         }
 
         System.out.println("플래그 안걸려있음. 예약 진행.");
-        return doTryAcquireSlot(resDate, resTime);
+        return doTryAcceptReservation(resDate, resTime);
     }
 
-    protected abstract boolean doTryAcquireSlot(LocalDate resDate, LocalTime resTime);
+    protected abstract boolean doTryAcceptReservation(LocalDate resDate, LocalTime resTime);
 
 }
 

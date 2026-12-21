@@ -1,8 +1,6 @@
 package com.lois.management.domain.reservation.service.limiter;
 
 import java.time.LocalDate;
-import java.time.LocalTime;
-import java.util.Map;
 
 public interface ReservationCacheLimiter {
 
@@ -13,7 +11,7 @@ public interface ReservationCacheLimiter {
 
     void decreaseCounters(String dailyKey, String hourlyKey);
     void deletePastCounters(LocalDate today);
-    void deletePastSlot(LocalDate today);
+    void clearPastClosedFlags(LocalDate today);
 
     void openSlot(String key);
 

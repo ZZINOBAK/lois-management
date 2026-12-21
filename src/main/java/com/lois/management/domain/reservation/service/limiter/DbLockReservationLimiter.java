@@ -14,7 +14,7 @@ public class DbLockReservationLimiter extends AbstractReservationLimiter {
     private final ReservationMapper reservationMapper;
     private final ReservationPolicyMapper reservationPolicyMapper;
     @Override
-    public boolean doTryAcquireSlot(LocalDate resDate, LocalTime resTime) {
+    public boolean doTryAcceptReservation(LocalDate resDate, LocalTime resTime) {
         // 1. [부모 검문소] 팻말 확인 ➡️ 이미 문 닫혔으면 DB 안 찌르고 즉시 튕김 (DB 보호)
 //        if (!tryCheckFlag(resDate, resTime)) {
 //            return false;

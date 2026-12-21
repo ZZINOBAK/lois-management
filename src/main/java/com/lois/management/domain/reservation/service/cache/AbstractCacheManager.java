@@ -96,7 +96,7 @@ public abstract class AbstractCacheManager implements ReservationCacheManager {
 //        });
 
         guard.deletePastCounters(today);
-        guard.deletePastSlot(today);
+        guard.clearPastClosedFlags(today);
 
         System.out.println("🧹 [" + this.getClass().getSimpleName() + " 자정 대청소 완료] " + today + " 이전의 모든 과거 캐시 데이터가 삭제되었습니다.");
     }

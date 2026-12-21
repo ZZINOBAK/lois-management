@@ -2,7 +2,6 @@ package com.lois.management.domain.reservation.service;
 
 import com.lois.management.domain.reservation.Reservation;
 import com.lois.management.domain.cake.CakeMovement;
-import com.lois.management.domain.reservation.service.ReservationService;
 import com.lois.management.domain.reservation.dto.ReservationCreateReq;
 import com.lois.management.domain.reservation.mapper.ReservationMapper;
 import com.lois.management.domain.cake.mapper.CakeStockMapper;
@@ -74,7 +73,7 @@ class ReservationsServiceTest {
                 true                 // paid
         );
 
-        when(reservationConcurrencyGuard.tryAcquireSlot(any(), any()))
+        when(reservationConcurrencyGuard.tryAcceptReservation(any(), any()))
                 .thenReturn(true);
         when(reservationMapper.insert(any())).thenReturn(1);
 
@@ -99,7 +98,7 @@ class ReservationsServiceTest {
     void create_웹과_API는_단일_트랜잭션으로_커밋한다(boolean api) {
         CountingTransactionManager manager = new CountingTransactionManager();
         ReservationService proxy = transactionalService(manager);
-        when(reservationConcurrencyGuard.tryAcquireSlot(any(), any())).thenAnswer(invocation -> {
+        when(reservationConcurrencyGuard.tryAcceptReservation(any(), any())).thenAnswer(invocation -> {
             assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isTrue();
             return true;
         });
@@ -114,7 +113,7 @@ class ReservationsServiceTest {
         invokeCreate(proxy, api);
 
         verify(reservationMapper).insert(any());
-        verify(reservationConcurrencyGuard).tryAcquireSlot(LocalDate.of(2026, 11, 20), LocalTime.of(15, 30));
+        verify(reservationConcurrencyGuard).tryAcceptReservation(LocalDate.of(2026, 11, 20), LocalTime.of(15, 30));
         assertThat(manager.begins).isEqualTo(1);
         assertThat(manager.commits).isEqualTo(1);
         assertThat(manager.rollbacks).isZero();
@@ -127,7 +126,7 @@ class ReservationsServiceTest {
         CountingTransactionManager manager = new CountingTransactionManager();
         ReservationService proxy = transactionalService(manager);
         RuntimeException failure = new IllegalStateException("simulated INSERT failure");
-        when(reservationConcurrencyGuard.tryAcquireSlot(any(), any())).thenReturn(true);
+        when(reservationConcurrencyGuard.tryAcceptReservation(any(), any())).thenReturn(true);
         when(reservationMapper.insert(any())).thenAnswer(invocation -> {
             assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isTrue();
             throw failure;
@@ -689,7 +688,7 @@ class ReservationsServiceTest {
             Reservation reservation = new Reservation();
             when(reservationMapper.findById(7L)).thenReturn(pickupReservation("WAITING"), savedWaiting());
             when(reservationMapper.changeStatus(7L, "WAITING", "RESERVED")).thenReturn(1);
-            when(reservationConcurrencyGuard.tryAcquireSlot(LocalDate.of(2026, 12, 24), LocalTime.of(14, 0))).thenReturn(true);
+            when(reservationConcurrencyGuard.tryAcceptReservation(LocalDate.of(2026, 12, 24), LocalTime.of(14, 0))).thenReturn(true);
 
             // when
             reservationService.updateChristmas(7L, reservation, "RESERVED");
@@ -697,7 +696,7 @@ class ReservationsServiceTest {
             // then
             verify(reservationMapper).update(7L, reservation);
             verify(reservationMapper).changeStatus(7L, "WAITING", "RESERVED");
-            verify(reservationConcurrencyGuard).tryAcquireSlot(LocalDate.of(2026, 12, 24), LocalTime.of(14, 0));
+            verify(reservationConcurrencyGuard).tryAcceptReservation(LocalDate.of(2026, 12, 24), LocalTime.of(14, 0));
             verify(reservationMapper, never()).findByIdForUpdate(anyLong());
         }
 
@@ -706,7 +705,7 @@ class ReservationsServiceTest {
             // given
             when(reservationMapper.findById(7L)).thenReturn(pickupReservation("WAITING"), savedWaiting());
             when(reservationMapper.changeStatus(7L, "WAITING", "RESERVED")).thenReturn(1);
-            when(reservationConcurrencyGuard.tryAcquireSlot(LocalDate.of(2026, 12, 24), LocalTime.of(14, 0))).thenReturn(false);
+            when(reservationConcurrencyGuard.tryAcceptReservation(LocalDate.of(2026, 12, 24), LocalTime.of(14, 0))).thenReturn(false);
 
             // when & then
             assertThatThrownBy(() -> reservationService.updateChristmas(7L, new Reservation(), "RESERVED"))
@@ -724,7 +723,7 @@ class ReservationsServiceTest {
             assertThatThrownBy(() -> reservationService.updateChristmas(7L, new Reservation(), "RESERVED"))
                     .isInstanceOfSatisfying(ResponseStatusException.class,
                             e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
-            verify(reservationConcurrencyGuard, never()).tryAcquireSlot(any(), any());
+            verify(reservationConcurrencyGuard, never()).tryAcceptReservation(any(), any());
         }
     }
 
@@ -751,7 +750,7 @@ class ReservationsServiceTest {
     void 크리스마스추가시_연락처를_010형식으로_저장한다() {
         // given
         Reservation reservation = christmasNewReservation();
-        when(reservationConcurrencyGuard.tryAcquireSlot(reservation.getResDate(), reservation.getResTime())).thenReturn(true);
+        when(reservationConcurrencyGuard.tryAcceptReservation(reservation.getResDate(), reservation.getResTime())).thenReturn(true);
         when(reservationMapper.insert(reservation)).thenReturn(1);
 
         // when
@@ -790,7 +789,7 @@ class ReservationsServiceTest {
     void 크리스마스추가시_예약한도를_넘으면_예외가_발생한다() {
         // given
         Reservation reservation = christmasNewReservation();
-        when(reservationConcurrencyGuard.tryAcquireSlot(reservation.getResDate(), reservation.getResTime())).thenReturn(false);
+        when(reservationConcurrencyGuard.tryAcceptReservation(reservation.getResDate(), reservation.getResTime())).thenReturn(false);
 
         // when & then
         assertThatThrownBy(() -> reservationService.createChristmas(reservation, false))
@@ -809,7 +808,7 @@ class ReservationsServiceTest {
 
         // then
         verify(reservationMapper).insert(argThat(r -> "WAITING".equals(r.getStatus())));
-        verify(reservationConcurrencyGuard, never()).tryAcquireSlot(any(), any());
+        verify(reservationConcurrencyGuard, never()).tryAcceptReservation(any(), any());
     }
 
     @Test
@@ -817,7 +816,7 @@ class ReservationsServiceTest {
         // given
         Reservation reservation = christmasNewReservation();
         reservation.setStatus("PICKED_UP");
-        when(reservationConcurrencyGuard.tryAcquireSlot(reservation.getResDate(), reservation.getResTime())).thenReturn(true);
+        when(reservationConcurrencyGuard.tryAcceptReservation(reservation.getResDate(), reservation.getResTime())).thenReturn(true);
         when(reservationMapper.insert(reservation)).thenReturn(1);
 
         // when
