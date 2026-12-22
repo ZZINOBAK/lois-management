@@ -74,7 +74,8 @@
                         row.dataset.status === 'RESERVED' && readyIds.has(row.dataset.reservationId));
                     const label = row.querySelector('[data-pickup-label]');
                     if (label) label.textContent = row.dataset.status === 'PICKED_UP' ? '픽업 완료' :
-                        row.dataset.status === 'RESERVED' ? (readyIds.has(row.dataset.reservationId) ? '제작 완료' : '제작 필요') : '-';
+                        row.dataset.status === 'RESERVED' ? (readyIds.has(row.dataset.reservationId) ? '제작 완료' : '제작 필요') :
+                        row.dataset.status === 'WAITING' ? '대기' : '-';
                 }
             }
         }

@@ -25,7 +25,7 @@
             <b class="paid-mark" th:classappend="${r.paid} ? '' : ' is-unpaid'" th:text="${r.paid} ? '결O' : '결X'"></b>
         </div>
         <div><!-- 예약 상태 -->
-            <span class="reservation-status" data-pickup-label th:text="${r.status == 'PICKED_UP' ? '픽업 완료' : (r.status == 'RESERVED' ? (productionReadyIds != null and #lists.contains(productionReadyIds, r.id) ? '제작 완료' : '제작 필요') : '-')}"></span>
+            <span class="reservation-status" data-pickup-label th:text="${r.status == 'PICKED_UP' ? '픽업 완료' : (r.status == 'RESERVED' ? (productionReadyIds != null and #lists.contains(productionReadyIds, r.id) ? '제작 완료' : '제작 필요') : (r.status == 'WAITING' ? '대기' : '-'))}"></span>
         </div>
         <div class="pickup-cell"><!-- 픽업·취소 버튼: 픽업할 수 없는 상태(대기 등)에는 없음. production-ready-btn은 제작 완료 여부 표시용 -->
             <button type="button" class="btn pickup-btn" data-reservation-pickup
