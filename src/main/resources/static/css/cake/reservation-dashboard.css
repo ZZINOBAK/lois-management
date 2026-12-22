@@ -39,13 +39,13 @@
 
 .reservation-list {
     --reservation-gap: 4px;
-    --reservation-columns: 36px 80px 48px 84px 34px 44px 82px 72px 60px;
+    --reservation-columns: 36px 80px 48px 70px 34px 48px 88px 76px 60px;
     --reservation-min-width: 596px;
     overflow-x: auto;
 }
 
 .reservation-list--today {
-    --reservation-columns: 40px 48px 110px 34px 44px 84px 84px 66px;
+    --reservation-columns: 40px 48px 80px 34px 50px 92px 84px 66px;
     --reservation-min-width: 616px;
 }
 
@@ -627,7 +627,7 @@
 .reservation-dashboard .reservation-stock-item[data-flavor="레몬"] { --cake-color: #f4d92b; --cake-ink: #40370c; }
 .reservation-dashboard .reservation-stock-item[data-flavor="바닐라"] { --cake-color: #efdcae; --cake-ink: #3e3217; }
 .reservation-dashboard .reservation-stock-item[data-flavor="딸기"] { --cake-color: #f29bb2; --cake-ink: #4a1424; }
-.reservation-dashboard .reservation-stock-item[data-flavor="바스크"] {
+.reservation-dashboard .reservation-stock-item[data-flavor="바치케"] {
     --cake-color: linear-gradient(180deg, #5b3a1e 0 9%, #f0cf8c 9% 100%); --cake-ink: #3a2410;
 }
 .reservation-dashboard .reservation-stock-item[data-flavor="초코딸기"] {
@@ -833,9 +833,9 @@
 
 .christmas-row {
     display: grid;
-    /* 맛 칸은 남는 너비를 쓴다: 5글자(약 75px)가 잘리지 않도록 나머지 칸을 글자 너비에 맞춘다 */
-    grid-template-columns: 18px 50px minmax(0, 1fr) 30px 90px 26px 86px;
-    gap: 4px;
+    /* 맛 칸은 남는 너비를 쓴다: 4글자(약 60px)가 잘리지 않도록 나머지 칸을 글자 너비에 맞춘다 */
+    grid-template-columns: 18px 50px minmax(0, 1fr) 30px 92px 26px 90px;
+    gap: 5px;
     align-items: center;
     min-height: 56px;
     border-bottom: 1px solid var(--christmas-line);

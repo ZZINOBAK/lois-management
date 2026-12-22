@@ -542,7 +542,7 @@ public class DemoDataService {
         data.cakes.add(cake(5L, "딸기", "STRAWBERRY"));
         data.cakes.add(cake(6L, "초코딸기", "CHOCOSTRAWBERRY"));
         data.cakes.add(cake(7L, "티라미슈", "TIRAMISU"));
-        data.cakes.add(cake(8L, "바스크", "BASQUE"));
+        data.cakes.add(cake(8L, "바치케", "BASQUE"));
         data.cakes.add(cake(9L, "커스텀", "CUSTOM"));
 
         data.categories.add(category(1L, "케이크"));
@@ -634,7 +634,7 @@ public class DemoDataService {
             case 5 -> "딸기";
             case 6 -> "초코딸기";
             case 7 -> "티라미슈";
-            case 8 -> "바스크";
+            case 8 -> "바치케";
             default -> "커스텀";
         });
         reservation.setCakeSize(size);

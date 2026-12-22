@@ -121,8 +121,8 @@
 .cake-production [data-flavor="딸기"] { --cake-color: #f29bb2; --cake-ink: #4a1424; }
 .cake-production [data-flavor-code="BASQUE_CHEESE"],
 .cake-production [data-flavor-code="BASQUE"],
-.cake-production [data-flavor="바스크"] {
-    /* 바스크 레이어: 위쪽 탄 겉면 + 크리미한 치즈 속. 겉면 띠는 버튼 안쪽 여백보다 얇아 글자와 겹치지 않는다. */
+.cake-production [data-flavor="바치케"] {
+    /* 바치케 레이어: 위쪽 탄 겉면 + 크리미한 치즈 속. 겉면 띠는 버튼 안쪽 여백보다 얇아 글자와 겹치지 않는다. */
     --cake-color: linear-gradient(180deg, #5b3a1e 0 11%, #f0cf8c 11% 100%); --cake-ink: #3a2410;
 }
 .cake-production [data-flavor-code="CHOCOSTRAWBERRY"],
