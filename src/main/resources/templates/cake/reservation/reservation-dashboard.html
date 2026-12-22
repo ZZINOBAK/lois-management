@@ -118,6 +118,21 @@
                             <p data-stock-panel-status role="status" aria-live="polite"></p>
                             <div class="reservation-stock-panel-grid" data-stock-panel-items></div>
                         </section>
+                        <!-- 오늘 여분: 제작현황이 받아 온 수량으로 reservation-stock-panel.js가 채운다 -->
+                        <section class="reservation-stock-panel reservation-extra-stock"
+                            aria-labelledby="reservation-extra-stock-title">
+                            <h3 id="reservation-extra-stock-title">오늘 여분</h3>
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th scope="col">맛</th>
+                                        <th scope="col">2호</th>
+                                        <th scope="col">1호</th>
+                                    </tr>
+                                </thead>
+                                <tbody data-extra-stock-items></tbody>
+                            </table>
+                        </section>
                         <!-- ✅ 생산 계획 카드 조각: 여기부터 -->
                         <div th:replace="~{cake/production/fragments/production-status :: productionStatus}">
                         </div>

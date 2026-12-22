@@ -14,7 +14,7 @@ INSERT INTO cakes (id, flavor, flavor_code) VALUES
   (5, '딸기', 'STRAWBERRY'),
   (6, '초코딸기', 'CHOCOSTRAWBERRY'),
   (7, '티라미슈', 'TIRAMISU'),
-  (8, '바스크', 'BASQUE'),
+  (8, '바치케', 'BASQUE'),
   (9, '커스텀', 'CUSTOM'),
   (10, '샤를로트', 'CHARLOTTE');
 

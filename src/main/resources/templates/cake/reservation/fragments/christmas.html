@@ -86,7 +86,7 @@
         <span>결제</span>
         <span>번호</span>
         <span>호수</span>
-        <span></span>
+        <span th:text="${waiting} ? '' : '픽업'">픽업</span><!-- "✓ 완료" 칸의 제목. 대기 표에는 버튼만 있어 비워 둔다 -->
     </div>
 
     <p class="christmas-table__empty" th:if="${#lists.isEmpty(rows)}" th:text="|${title} 건이 없습니다.|">없음</p>

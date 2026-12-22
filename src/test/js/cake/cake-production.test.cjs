@@ -12,6 +12,7 @@ function page(fetcher = async () => ({ status: 204 }), readFetcher = async () =>
     const needsOneList = { children: [], replaceChildren(fragment) { this.children = fragment.children; } };
     const needsOneGroup = { hidden: !(state.needs || []).some(need => need.cakeSize === 1) };
     const needsWarning = { hidden: true };
+    const needsDone = { hidden: true, textContent: '' };
     const timers = new Map();
     let timerId = 0;
     const toast = { dataset: {}, hidden: true, textContent: '' };
@@ -34,7 +35,6 @@ function page(fetcher = async () => ({ status: 204 }), readFetcher = async () =>
         attrs: { 'aria-pressed': String(size === '2') }, setAttribute(name, value) { this.attrs[name] = value; },
         closest() { return this; }
     }));
-    const other = { dataset: { productionAction: 'other' }, closest() { return this; } };
     let click, sseChanged;
     const replacedTables = [];
     const table = { replaceWith(next) { replacedTables.push(next); } };
@@ -45,6 +45,7 @@ function page(fetcher = async () => ({ status: 204 }), readFetcher = async () =>
             : selector === '[data-production-needs-one]' ? needsOneList
             : selector === '[data-production-needs-one-group]' ? needsOneGroup
             : selector === '[data-production-needs-warning]' ? needsWarning
+            : selector === '[data-production-needs-done]' ? needsDone
             : selector === '[data-production-reservation-table]' ? table : toast,
         querySelectorAll: selector => {
             if (selector === '[data-card-stock]') return cardStocks;
@@ -56,14 +57,14 @@ function page(fetcher = async () => ({ status: 204 }), readFetcher = async () =>
             }));
             return [...buttons, ...cancelButtons];
         },
-        contains: item => buttons.includes(item) || cancelButtons.includes(item) || item === other,
+        contains: item => buttons.includes(item) || cancelButtons.includes(item),
         setAttribute: (name, value) => { attrs[name] = value; },
         removeAttribute: name => { delete attrs[name]; },
         addEventListener(name, handler) { if (name === 'click') click = handler; }
     };
     const element = tag => tag === 'template'
         ? { set innerHTML(html) { this.content = { querySelector: selector => html.includes(selector.slice(1, -1)) ? { html } : null }; } }
-        : { tag, children: [], append(...items) { this.children.push(...items); } };
+        : { tag, dataset: {}, children: [], append(...items) { this.children.push(...items); } };
     const document = {
         createElement: element,
         createDocumentFragment: () => element('fragment'),
@@ -82,11 +83,12 @@ function page(fetcher = async () => ({ status: 204 }), readFetcher = async () =>
             calls.push({ url, options }); return fetcher(url, options);
         },
         setTimeout(handler) { const id = ++timerId; timers.set(id, handler); return id; },
-        clearTimeout(id) { timers.delete(id); }
+        clearTimeout(id) { timers.delete(id); },
+        setInterval() {}
     });
     vm.runInContext(load('/auth/auth-common.js'), context);
     vm.runInContext(load('/cake/cake-production.js'), context);
-    return { calls, readCalls, replacedTables, sse: () => sseChanged(), needsOneList, needsOneGroup, needsList, needsWarning, cardStocks, buttons, cancelButtons, sizeButtons, other, toast, timers, attrs, click: button => click({ target: button }) };
+    return { calls, readCalls, replacedTables, sse: () => sseChanged(), needsOneList, needsOneGroup, needsList, needsWarning, cardStocks, buttons, cancelButtons, sizeButtons, toast, timers, attrs, click: button => click({ target: button }) };
 }
 
 for (let i = 0; i < 5; i++) {
@@ -106,13 +108,6 @@ for (let i = 0; i < 5; i++) {
         assert.equal(p.toast.dataset.kind, 'success');
     });
 }
-
-test('other never sends a production request', async () => {
-    const p = page();
-    await p.click(p.other);
-    assert.equal(p.calls.length, 0);
-    assert.match(p.toast.textContent, /준비 중/);
-});
 
 test('pending request blocks repeated and different flavor clicks and restores all buttons', async () => {
     let resolve;

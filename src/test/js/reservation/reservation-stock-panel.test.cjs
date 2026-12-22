@@ -6,7 +6,7 @@ const source = name => fs.readFileSync('src/main/resources/static/js/' + name, '
 const sample = [
     { cakeId: 7, cakeFlavor: '가나슈', cakeSize: 2, stockQuantity: 3 },
     { cakeId: 8, cakeFlavor: '모카', cakeSize: 1, stockQuantity: 9 },
-    { cakeId: 9, cakeFlavor: '기타', cakeSize: 2, stockQuantity: 0 },
+    { cakeId: 9, cakeFlavor: '커스텀', cakeSize: 2, stockQuantity: 0 },
     { cakeId: 7, cakeFlavor: '가나슈', cakeSize: 1, stockQuantity: 0 }
 ];
 function page({ get = async () => ({ status: 200, json: async () => sample }), post = async () => ({ status: 204 }) } = {}) {
@@ -59,7 +59,7 @@ test('loads stock as soon as the page opens', async () => {
     const p = page(); assert.equal(p.calls.length, 1);
     await p.loaded(); assert.equal(p.panel.hidden, false);
     assert.equal(p.calls[0].options.cache, 'no-store'); assert.equal(p.items.children.length, 2);
-    assert.equal(p.buttons().length, 2); assert.equal(p.items.children[0].children[1].children[1].textContent, 3);
+    assert.equal(p.buttons().length, 4); assert.equal(p.items.children[0].children[1].children[1].textContent, 3);
 });
 for (const action of ['produce', 'cancel']) test(action + ' posts size two with session CSRF and refreshes cards and stock', async () => {
     const p = page(); await p.loaded();
@@ -71,9 +71,11 @@ for (const action of ['produce', 'cancel']) test(action + ' posts size two with 
     assert.equal(p.calls.filter(call => call.options.method === 'GET').length, 2);
     assert.deepEqual(p.triggers, ['productionStatusChanged']); assert.equal(p.feedback[0].success, true);
 });
-test('other has no production controls', async () => {
-    const p = page(); await p.loaded(); assert.equal(p.items.children[1].children[1].textContent, '준비 중');
-    assert.ok(p.buttons().every(button => button.dataset.cakeId === '7'));
+test('custom cake can be produced like any other flavor', async () => {
+    const p = page(); await p.loaded();
+    await p.click(p.buttons().find(button => button.dataset.cakeId === '9' && button.dataset.stockAction === 'produce'));
+    const request = p.calls.find(call => call.options.method === 'POST');
+    assert.equal(request.url, '/cake-stocks/produce'); assert.equal(request.options.body.get('cake_id'), '9');
 });
 test('pending write blocks repeated and different stock buttons', async () => {
     let resolve;
@@ -122,7 +124,7 @@ test('opens on size two by default and sends size two', async () => {
     const p = page();
     await p.loaded();
     assert.deepEqual(pressed(p), ['2']);
-    assert.deepEqual(flavors(p), ['가나슈', '기타']);
+    assert.deepEqual(flavors(p), ['가나슈', '커스텀']);
     await p.click(p.buttons().find(button => button.dataset.stockAction === 'produce'));
     assert.equal(p.calls.find(call => call.options.method === 'POST').options.body.get('cake_size'), '2');
 });

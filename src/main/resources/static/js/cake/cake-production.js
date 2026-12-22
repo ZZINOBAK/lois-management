@@ -6,6 +6,7 @@
     const needsList = root.querySelector('[data-production-needs]');
     const needsOneList = root.querySelector('[data-production-needs-one]');
     const needsOneGroup = root.querySelector('[data-production-needs-one-group]');
+    const needsDone = root.querySelector('[data-production-needs-done]');
     const needsWarning = root.querySelector('[data-production-needs-warning]');
     const sizeButtons = [...root.querySelectorAll('[data-production-size]')];
     // 선택된 제작 호수. 새로고침 시 항상 2호로 시작한다.
@@ -36,6 +37,16 @@
         }
     }
 
+    // 예약 대시보드와 같은 기준: 픽업 30분 전부터, 시간이 지나도 제작 필요로 남아 있으면 계속 강조한다.
+    const DUE_SOON_MS = 30 * 60 * 1000;
+    function isDueSoon(pickupTime) {
+        if (!pickupTime) return false;
+        const [hour, minute] = pickupTime.split(':').map(Number);
+        const pickupAt = new Date();
+        pickupAt.setHours(hour, minute, 0, 0);
+        return Date.now() >= pickupAt.getTime() - DUE_SOON_MS;
+    }
+
     function updateReservationReadiness(needs) {
         const remaining = new Map();
         for (const need of needs) {
@@ -56,7 +67,9 @@
             if (ready) remaining.set(key, available - 1);
             row.classList.toggle('is-picked-up', data.status === 'PICKED_UP');
             row.classList.toggle('is-production-ready', ready);
-            row.classList.toggle('is-production-needed', !ready && data.status === 'RESERVED');
+            const needed = !ready && data.status === 'RESERVED';
+            row.classList.toggle('is-production-needed', needed);
+            row.classList.toggle('is-due-soon', needed && isDueSoon(data.pickupTime));
             const status = row.querySelector('.cake-production-reservation-status');
             status.textContent = ready ? '제작 완료' :
                 (data.status === 'PICKED_UP' ? '픽업 완료' : (data.status === 'RESERVED' ? '제작 필요' : '-'));
@@ -77,6 +90,8 @@
     }
     updateCardStocks(initialNeeds);
     updateReservationReadiness(initialNeeds);
+    // 시간이 지나 30분 전이 되는 예약을 잡기 위해 1분마다 다시 계산한다.
+    setInterval(() => updateReservationReadiness(latestNeeds), 60 * 1000);
 
     // 선택된 호수를 버튼 색, 카드 재고, 취소 버튼 라벨에 반영한다.
     function renderSelectedSize() {
@@ -92,6 +107,15 @@
         updateCardStocks(latestNeeds);
     }
 
+    // 2호에서 더 만들 것이 없는 맛을 한 줄로 모은다.
+    function renderDoneFlavors(needs) {
+        const doneFlavors = needs
+            .filter(need => Number(need.cakeSize) === 2 && need.requiredQuantity === 0)
+            .map(need => need.cakeFlavor);
+        needsDone.textContent = '더 안 만들어도 돼요: ' + doneFlavors.join(', ');
+        needsDone.hidden = doneFlavors.length === 0;
+    }
+
     async function refreshNeeds() {
         const response = await window.secureFetch(root.dataset.needsUrl, {
             method: 'GET', redirect: 'error', cache: 'no-store'
@@ -103,7 +127,9 @@
         const oneFragment = document.createDocumentFragment();
         for (const need of needs) {
             const item = document.createElement('li');
-            item.className = 'cake-production-need' + (need.requiredQuantity > 0 ? ' is-needed' : '');
+            item.className = 'cake-production-need' + (need.requiredQuantity > 0 ? ' is-needed' : '')
+                + (need.requiredQuantity >= 10 ? ' is-two-digit' : '');
+            item.dataset.flavor = need.cakeFlavor;
             const name = document.createElement('span');
             name.textContent = need.cakeFlavor;
             const quantity = document.createElement('span');
@@ -111,7 +137,7 @@
             quantity.textContent = need.requiredQuantity;
             item.append(name, quantity);
             if (Number(need.cakeSize) === 1) {
-                // 1호 제작 필요 수량은 오늘 1호 예약이 있는 맛만 보여 준다.
+                // 1호 제작 필요 수량은 오늘 1호 예약이 있는 맛만 넣는다. (0개인 맛은 CSS로 숨긴다)
                 if (need.todayReserved) oneFragment.append(item);
             } else if (Number(need.cakeSize) === 2) fragment.append(item);
         }
@@ -119,7 +145,8 @@
         updateReservationReadiness(needs);
         needsList.replaceChildren(fragment);
         needsOneList.replaceChildren(oneFragment);
-        needsOneGroup.hidden = !needs.some(need => Number(need.cakeSize) === 1 && need.todayReserved);
+        renderDoneFlavors(needs);
+        needsOneGroup.hidden = !needs.some(need => Number(need.cakeSize) === 1 && need.todayReserved && need.requiredQuantity > 0);
         needsWarning.hidden = true;
     }
 
@@ -133,6 +160,8 @@
         const table = template.content.querySelector('[data-production-reservation-table]');
         if (!table) throw new Error('Invalid reservation response');
         root.querySelector('[data-production-reservation-table]').replaceWith(table);
+        // 새 표는 완료된 예약도 '제작 필요'로 오므로, 색이 깜빡이지 않게 알고 있는 재고로 바로 맞춘다.
+        updateReservationReadiness(latestNeeds);
     }
 
     // 실시간 변경 알림 시 예약 표를 교체한 뒤 수량과 제작 상태를 다시 계산한다.
@@ -162,10 +191,6 @@
         }
         const button = event.target.closest('[data-production-action]');
         if (!button || !root.contains(button) || pending) return;
-        if (button.dataset.productionAction === 'other') {
-            notify('기타 케이크 기능은 준비 중입니다.');
-            return;
-        }
         const cancelling = button.dataset.productionAction === 'cancel';
         const size = selectedSize;
         pending = true;

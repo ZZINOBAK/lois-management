@@ -2,6 +2,7 @@
     const panel = document.querySelector('[data-stock-panel]');
     if (!panel) return;
     const items = panel.querySelector('[data-stock-panel-items]');
+    const extraItems = document.querySelector('[data-extra-stock-items]');
     const status = panel.querySelector('[data-stock-panel-status]');
     const sizeButtons = [...panel.querySelectorAll('[data-stock-size]')];
     let generation = 0;
@@ -32,26 +33,54 @@
             const name = document.createElement('strong');
             name.textContent = need.cakeFlavor;
             card.append(name);
-            if (need.cakeFlavor === '기타') {
-                const note = document.createElement('p'); note.textContent = '준비 중'; card.append(note);
-            } else {
-                const controls = document.createElement('div'); controls.className = 'reservation-stock-controls';
-                const count = document.createElement('strong'); count.textContent = need.stockQuantity;
-                const createButton = (action, text) => {
-                    const button = document.createElement('button');
-                    button.type = 'button'; button.textContent = text;
-                    button.dataset.stockAction = action; button.dataset.cakeId = String(need.cakeId);
-                    button.dataset.flavor = need.cakeFlavor;
-                    button.setAttribute('aria-label', need.cakeFlavor + ' ' + selectedSize + '호 1개 ' + (action === 'produce' ? '제작 완료' : '제작 취소'));
-                    button.disabled = writing;
-                    return button;
-                };
-                controls.append(createButton('cancel', '−'), count, createButton('produce', '+'));
-                card.append(controls);
-            }
+            const controls = document.createElement('div'); controls.className = 'reservation-stock-controls';
+            const count = document.createElement('strong'); count.textContent = need.stockQuantity;
+            const createButton = (action, text) => {
+                const button = document.createElement('button');
+                button.type = 'button'; button.textContent = text;
+                button.dataset.stockAction = action; button.dataset.cakeId = String(need.cakeId);
+                button.dataset.flavor = need.cakeFlavor;
+                button.setAttribute('aria-label', need.cakeFlavor + ' ' + selectedSize + '호 1개 ' + (action === 'produce' ? '제작 완료' : '제작 취소'));
+                button.disabled = writing;
+                return button;
+            };
+            controls.append(createButton('cancel', '−'), count, createButton('produce', '+'));
+            card.append(controls);
             fragment.append(card);
         }
         items.replaceChildren(fragment);
+    }
+    // 여분 = 현재 재고 − 아직 픽업하지 않은 오늘 예약. 모자라면 0으로 본다.
+    function extraQuantity(need) {
+        return Math.max(need.stockQuantity - need.reservationQuantity, 0);
+    }
+    function createExtraRow(flavor, quantities) {
+        const row = document.createElement('tr');
+        const name = document.createElement('th');
+        name.setAttribute('scope', 'row');
+        name.textContent = flavor;
+        row.append(name);
+        for (const size of ['2', '1']) {
+            const quantity = quantities[size] || 0;
+            const cell = document.createElement('td');
+            cell.textContent = quantity > 0 ? String(quantity) : '-';
+            if (quantity > 0) cell.className = 'has-extra';
+            row.append(cell);
+        }
+        return row;
+    }
+    // 호수 선택과 무관하게 맛별 2호·1호 여분을 함께 보여 준다.
+    function renderExtra(needs) {
+        if (!extraItems) return;
+        const quantitiesByFlavor = new Map();
+        for (const need of needs) {
+            const quantities = quantitiesByFlavor.get(need.cakeFlavor) || {};
+            quantities[need.cakeSize] = extraQuantity(need);
+            quantitiesByFlavor.set(need.cakeFlavor, quantities);
+        }
+        const fragment = document.createDocumentFragment();
+        quantitiesByFlavor.forEach((quantities, flavor) => fragment.append(createExtraRow(flavor, quantities)));
+        extraItems.replaceChildren(fragment);
     }
     async function load() {
         const requestGeneration = ++generation;
@@ -64,9 +93,10 @@
             const needs = await response.json();
             if (!Array.isArray(needs)) throw new Error('Invalid stock data');
             if (requestGeneration !== generation || panel.hidden) return;
-            render(needs); loaded = true; status.textContent = ''; disableButtons(false);
+            render(needs); renderExtra(needs); loaded = true; status.textContent = ''; disableButtons(false);
         } catch (error) {
             if (requestGeneration !== generation || panel.hidden) return;
+            renderExtra([]); // 예전 여분을 보고 판매하지 않도록 비운다.
             status.textContent = '수량을 확인할 수 없습니다. 새로고침해 주세요.';
             notify('현재 수량을 갱신하지 못했습니다. 새로고침해 확인해 주세요.');
         }
@@ -115,6 +145,7 @@
             notify('처리 결과를 확인할 수 없습니다. 새로고침하여 상태를 확인해 주세요.');
         } finally {
             writing = false;
+            if (!loaded) renderExtra([]);
             disableButtons(!loaded);
         }
     });
