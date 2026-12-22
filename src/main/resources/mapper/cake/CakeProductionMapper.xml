@@ -7,6 +7,7 @@
                c.flavor AS cakeFlavor,
                #{cakeSize} AS cakeSize,
                COALESCE(r.reservation_quantity, 0) AS reservationQuantity,
+               COALESCE(r.total_reservation_quantity, 0) AS totalReservationQuantity,
                COALESCE((
                    SELECT s.quantity
                    FROM cake_stocks s
@@ -29,11 +30,14 @@
                </choose> AS todayReserved
         FROM cakes c
         LEFT JOIN (
-            SELECT cake_id, COUNT(*) AS reservation_quantity
+            <!-- reservation_quantity: 아직 찾아가지 않은 예약, total_reservation_quantity: 픽업 완료를 포함한 오늘 총 예약(현장판매 제외) -->
+            SELECT cake_id,
+                   COUNT(CASE WHEN status = 'RESERVED' THEN 1 END) AS reservation_quantity,
+                   COUNT(*) - COUNT(CASE WHEN contact = 'ON_SITE' THEN 1 END) AS total_reservation_quantity
             FROM reservations
             WHERE res_date = #{today}
               AND cake_size = #{cakeSize}
-              AND status = 'RESERVED'
+              AND status IN ('RESERVED', 'PICKED_UP')
             GROUP BY cake_id
         ) r ON r.cake_id = c.id
         ORDER BY c.id ASC
