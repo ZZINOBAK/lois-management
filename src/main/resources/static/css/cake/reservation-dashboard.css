@@ -274,6 +274,36 @@
     margin: 8px 0;
 }
 
+/* 전체 탭 페이지 이동 버튼 */
+.list-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    margin: 16px 0;
+}
+.list-pagination__btn {
+    min-width: 40px;
+    height: 40px;
+    padding: 0 10px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    background: #fff;
+    color: #333;
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+}
+.list-pagination__btn[aria-current="page"] {
+    border-color: #702440;
+    background: #702440;
+    color: #fff;
+}
+.list-pagination__btn:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
 .plan-card {
   margin: 12px 0 16px;
   border: 1px solid rgba(0,0,0,0.08);
