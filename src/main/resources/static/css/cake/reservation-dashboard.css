@@ -683,7 +683,7 @@
     --christmas-accent: #702440;
     --christmas-muted: #a9a6a0;
     --christmas-line: #e6e2da;
-    padding: 24px;
+    padding: 24px 16px;
     border-radius: 20px;
     background: #fff;
     box-shadow: var(--shadow);
@@ -758,7 +758,7 @@
 .christmas-lists {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 32px;
+    gap: 20px;
 }
 .christmas-table__head {
     display: flex;
@@ -794,8 +794,9 @@
 
 .christmas-row {
     display: grid;
-    grid-template-columns: 20px 48px minmax(0, 1fr) 36px 84px 30px 86px;
-    gap: 6px;
+    /* 맛 칸은 남는 너비를 쓴다: 5글자(약 75px)가 잘리지 않도록 나머지 칸을 글자 너비에 맞춘다 */
+    grid-template-columns: 18px 50px minmax(0, 1fr) 30px 90px 26px 86px;
+    gap: 4px;
     align-items: center;
     min-height: 56px;
     border-bottom: 1px solid var(--christmas-line);
@@ -866,6 +867,9 @@
 @media (width < 760px) {
     .christmas-top { flex-direction: column; align-items: stretch; }
     .christmas-chart { flex-basis: auto; }
+}
+/* 두 칸으로 나누면 맛 칸이 부족해지는 너비부터 예약·대기를 위아래로 놓는다 */
+@media (width < 900px) {
     .christmas-lists { grid-template-columns: minmax(0, 1fr); }
 }
 
