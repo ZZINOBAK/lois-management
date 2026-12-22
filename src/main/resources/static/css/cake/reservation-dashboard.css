@@ -136,16 +136,29 @@
     opacity: 0.6;
 }
 
-/* 결제·예약 상태: 글자로만 표시하고, 결X와 제작 필요만 버건디(#702440)로 강조한다. */
+/* 결제·예약 상태: 안 된 것(결X·제작 필요)은 연한 빨강, 된 것(결O·제작 완료)은 연한 초록 네모.
+   대기는 글자로만, 픽업 완료 줄은 결제·예약 상태 모두 네모 없이 회색 글자로만 표시한다. */
 .reservation-list .summary-row .paid-mark,
 .reservation-list .summary-row .reservation-status {
     color: #222;
     font-weight: 700;
+    white-space: nowrap;
 }
-.reservation-list .summary-row .paid-mark.is-unpaid,
+.reservation-list .summary-row:not(.picked) .paid-mark,
+[data-status="RESERVED"] > .summary-row .reservation-status {
+    display: inline-block;
+    margin: -4px 0; /* 네모 때문에 줄이 높아지지 않게 한다 */
+    padding: 4px 7px;
+    border-radius: 8px;
+    background: #d3ecd8;
+    color: #14602f;
+}
+.reservation-list .summary-row:not(.picked) .paid-mark.is-unpaid,
 [data-status="RESERVED"] > .summary-row:not(:has(.production-ready-btn)) .reservation-status {
-    color: #702440;
+    background: #fbd5d3;
+    color: #a81414;
 }
+.reservation-list .summary-row.picked .paid-mark { color: #555; } /* 픽업 완료 줄의 다른 글자와 같은 회색 */
 
 .date-popover {
   position: absolute;
