@@ -722,7 +722,7 @@
     --christmas-accent: #702440;
     --christmas-muted: #a9a6a0;
     --christmas-line: #e6e2da;
-    padding: 24px 16px;
+    padding: 16px 16px 24px;
     border-radius: 20px;
     background: #fff;
     box-shadow: var(--shadow);
@@ -733,7 +733,7 @@
     align-items: flex-end;
     justify-content: space-between;
     gap: 20px;
-    margin-bottom: 24px;
+    margin-bottom: 16px;
 }
 
 /* 날짜 버튼 */
@@ -763,7 +763,7 @@
     color: #fff;
 }
 
-/* 시간별 그래프 */
+/* 시간별 그래프: 날짜 버튼이 아래로 밀리지 않도록 전체 높이를 날짜 버튼에 맞춘다 */
 .christmas-chart {
     display: grid;
     grid-template-columns: repeat(11, minmax(28px, 1fr));
@@ -774,14 +774,15 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 4px;
+    gap: 2px;
+    line-height: 1.2;
 }
 .christmas-bar__count { font-size: 15px; font-weight: 600; color: var(--christmas-accent); }
 .christmas-bar__track {
     display: flex;
     align-items: flex-end;
     width: 100%;
-    height: 72px;
+    height: 28px;
     border-bottom: 1.5px solid var(--christmas-line);
 }
 .christmas-bar__fill { width: 100%; border-radius: 4px 4px 0 0; }
