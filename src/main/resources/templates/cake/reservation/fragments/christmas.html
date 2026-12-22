@@ -97,7 +97,7 @@
                        phone=${digits.length() > 8 ? digits.substring(digits.length() - 8) : digits}">
     <!-- 행을 누르면 바로 아래 상세 줄을 펼치거나 접는다 (기존 대시보드의 toggleDetailRow 재사용, 버튼 클릭은 제외) -->
     <div class="christmas-row"
-         th:classappend="${picked} ? ' is-picked' : ''"
+         th:classappend="${(picked ? ' is-picked' : '') + (#strings.isEmpty(#strings.trim(r.note)) ? '' : ' has-memo')}"
          th:onclick="|toggleDetailRow(event, ${r.id})|">
         <!-- 연번: 화면에 보이는 순서 (저장하지 않음) -->
         <span class="christmas-row__no" th:text="${iterStat.count}">1</span>

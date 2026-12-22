@@ -11,7 +11,7 @@
     <div class="row summary-row" data-reservation-summary
          th:id="'row-' + ${r.id}"
          th:onclick="|toggleDetailRow(event, ${r.id})|"
-         th:classappend="${r.status == 'PICKED_UP'} ? ' picked' : ''"
+         th:classappend="${(r.status == 'PICKED_UP' ? ' picked' : '') + (#strings.isEmpty(#strings.trim(r.note)) ? '' : ' has-memo')}"
          th:attr="data-sameday=${r.createdAt != null
                                      and #temporals.format(r.createdAt, 'yyyy-MM-dd') == #temporals.format(today, 'yyyy-MM-dd')},
                 data-row-no=${rowNo}">

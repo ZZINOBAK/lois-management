@@ -94,6 +94,23 @@
     display: none;
 }
 
+/* 메모가 있는 예약: 행 왼쪽 위 모서리에 버건디 삼각형 (일반 목록·크리스마스 공통) */
+.summary-row.has-memo,
+.christmas-row.has-memo {
+    position: relative;
+}
+.summary-row.has-memo::before,
+.christmas-row.has-memo::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 16px;
+    height: 16px;
+    border-top-left-radius: inherit;
+    background: linear-gradient(135deg, #702440 50%, transparent 50%);
+}
+
 .detail-row.hidden {
     display: none;
 }
