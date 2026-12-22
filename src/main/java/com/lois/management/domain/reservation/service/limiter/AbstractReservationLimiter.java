@@ -41,7 +41,7 @@ public abstract class AbstractReservationLimiter implements ReservationLimiter {
         System.out.println("🧹 모든 마감 플래그 초기화 완료");
     }
 
-    public final void deletePastSlot(LocalDate today) {
+    public final void clearPastClosedFlags(LocalDate today) {
         this.isClosedMap.keySet().removeIf(key -> {
             try {
                 // 시간대 키("2026-06-10:15")와 당일 키("2026-06-10")가 섞여 있을 수 있으므로
@@ -79,18 +79,41 @@ public abstract class AbstractReservationLimiter implements ReservationLimiter {
 
 
     @Override
-    public final boolean tryAcquireSlot(LocalDate resDate, LocalTime resTime) {
-        System.out.println("플래그 체크 시작");
-        if (!tryCheckFlag(resDate, resTime)) {
-            System.out.println("플래그 걸려있음");
-            return false;
+    public final boolean tryAcceptReservation(LocalDate resDate, LocalTime resTime) {
+        beforeAcceptReservation();
+
+        boolean accepted;
+        try {
+            System.out.println("플래그 체크 시작");
+            if (!tryCheckFlag(resDate, resTime)) {
+                System.out.println("플래그 걸려있음");
+                accepted = false;
+            } else {
+                System.out.println("플래그 안걸려있음. 예약 진행.");
+                accepted = doTryAcceptReservation(resDate, resTime);
+            }
+        } catch (RuntimeException | Error e) {
+            abortAcceptReservation();
+            throw e;
         }
 
-        System.out.println("플래그 안걸려있음. 예약 진행.");
-        return doTryAcquireSlot(resDate, resTime);
+        afterAcceptReservation();
+        return accepted;
     }
 
-    protected abstract boolean doTryAcquireSlot(LocalDate resDate, LocalTime resTime);
+    protected abstract boolean doTryAcceptReservation(LocalDate resDate, LocalTime resTime);
+
+    // 예약 접수 직전에 호출된다. 기본은 아무것도 하지 않는다.
+    protected void beforeAcceptReservation() {
+    }
+
+    // 예약 접수가 끝난 뒤(성공·실패 모두) 호출된다. 기본은 아무것도 하지 않는다.
+    protected void afterAcceptReservation() {
+    }
+
+    // 예약 접수 도중 예외가 나면 호출된다. 기본은 아무것도 하지 않는다.
+    protected void abortAcceptReservation() {
+    }
 
 }
 

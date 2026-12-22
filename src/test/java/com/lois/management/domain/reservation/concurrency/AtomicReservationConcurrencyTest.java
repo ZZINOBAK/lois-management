@@ -4,7 +4,7 @@ import com.lois.management.domain.reservation.Reservation;
 import com.lois.management.domain.reservation.service.ReservationService;
 import com.lois.management.domain.reservation.mapper.ReservationMapper;
 import com.lois.management.domain.reservation.service.limiter.AbstractReservationLimiter;
-import com.lois.management.domain.reservation.service.limiter.AtomicReservationLimiter;
+import com.lois.management.domain.reservation.service.limiter.impl.AtomicInMemoryReservationLimiter;
 import com.lois.management.domain.reservation.service.limiter.ReservationLimiter;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -57,8 +57,8 @@ public class AtomicReservationConcurrencyTest {
 
         limiter.clearClosedFlags();
 
-        AtomicReservationLimiter limiter2 =
-                (AtomicReservationLimiter) reservationLimiter;
+        AtomicInMemoryReservationLimiter limiter2 =
+                (AtomicInMemoryReservationLimiter) reservationLimiter;
 
         limiter2.clearCounters();
     }

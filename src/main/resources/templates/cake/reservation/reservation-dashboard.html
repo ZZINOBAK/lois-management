@@ -164,7 +164,9 @@
                                 </div>
                                 <!-- 행 반복 -->
                                 <!--  조각 insert rowFragment(r) -->
-                                <div th:each="r, stat : ${reservations}" th:with="rowNo=${stat.count}"
+                                <!-- 연번: 전체 탭은 앞 페이지 건수(offset)만큼 이어서 매긴다 -->
+                                <div th:each="r, stat : ${reservations}"
+                                    th:with="rowNo=${stat.count + (reservationPageReq != null and reservationPageReq.totalPage > 0 ? reservationPageReq.offset : 0)}"
                                     th:insert="~{cake/reservation/fragments/reservation-row :: rowFragment(r=${r}, rowNo=${rowNo})}">
 
                                 </div>
@@ -176,6 +178,20 @@
                                     </button>
                                 </div>
                             </div>
+                            <!-- 페이지 이동: totalPage는 전체 조회(findAll)에서만 계산되므로 다른 탭에는 나오지 않는다. 이동 후 목록 맨 위로 스크롤한다 -->
+                            <nav th:if="${reservationPageReq != null and reservationPageReq.totalPage > 1}"
+                                th:with="p=${reservationPageReq}" class="list-pagination" aria-label="예약 목록 페이지">
+                                <button type="button" class="list-pagination__btn" th:disabled="${p.page <= 1}"
+                                    hx-get="/reservations/list" hx-target="#list" hx-swap="innerHTML show:#list:top"
+                                    th:attr="hx-vals=|{&quot;range&quot;:&quot;all&quot;,&quot;page&quot;:${p.page - 1}}|">‹ 이전</button>
+                                <button type="button" class="list-pagination__btn"
+                                    th:each="no : ${#numbers.sequence(p.startPage, p.endPage, 1)}" th:text="${no}"
+                                    hx-get="/reservations/list" hx-target="#list" hx-swap="innerHTML show:#list:top"
+                                    th:attr="hx-vals=|{&quot;range&quot;:&quot;all&quot;,&quot;page&quot;:${no}}|,aria-current=${no == p.page ? 'page' : null}"></button>
+                                <button type="button" class="list-pagination__btn" th:disabled="${p.page >= p.totalPage}"
+                                    hx-get="/reservations/list" hx-target="#list" hx-swap="innerHTML show:#list:top"
+                                    th:attr="hx-vals=|{&quot;range&quot;:&quot;all&quot;,&quot;page&quot;:${p.page + 1}}|">다음 ›</button>
+                            </nav>
                         </div>
                     </div>
                 </div>

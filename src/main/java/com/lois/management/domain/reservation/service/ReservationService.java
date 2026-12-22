@@ -55,7 +55,7 @@ public class ReservationService {
 
         // 대기는 예약 한도가 찼을 때 받는 것이라 한도를 검사하지 않는다
         if (!"WAITING".equals(reservation.getStatus())
-                && !reservationConcurrencyGuard.tryAcquireSlot(reservation.getResDate(), reservation.getResTime())) {
+                && !reservationConcurrencyGuard.tryAcceptReservation(reservation.getResDate(), reservation.getResTime())) {
             throw new IllegalArgumentException("예약 가능 수량을 초과했습니다.");
         }
 
@@ -430,7 +430,7 @@ public class ReservationService {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "예약 상태가 바뀌었습니다.");
             }
             Reservation saved = reservationMapper.findById(id);
-            if (!reservationConcurrencyGuard.tryAcquireSlot(saved.getResDate(), saved.getResTime())) {
+            if (!reservationConcurrencyGuard.tryAcceptReservation(saved.getResDate(), saved.getResTime())) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "FULL");
             }
             return;

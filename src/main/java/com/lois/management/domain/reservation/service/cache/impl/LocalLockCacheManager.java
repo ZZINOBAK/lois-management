@@ -1,6 +1,7 @@
-package com.lois.management.domain.reservation.service.cache;
+package com.lois.management.domain.reservation.service.cache.impl;
 
-import com.lois.management.domain.reservation.service.limiter.ReservationCacheLimiter;
+import com.lois.management.domain.reservation.service.cache.AbstractCacheManager;
+import com.lois.management.domain.reservation.service.limiter.InMemoryReservationLimiter;
 import com.lois.management.domain.reservation.mapper.ReservationMapper;
 import com.lois.management.domain.reservation.mapper.ReservationPolicyMapper;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -15,15 +16,15 @@ import java.util.concurrent.ConcurrentHashMap;
         havingValue = "local-lock",
         matchIfMissing = true
 )
-public class LocalLockCacheManager extends AbstractCacheManager{
+public class LocalLockCacheManager extends AbstractCacheManager {
 //    private final ReservationPolicyMapper reservationPolicyMapper;
 //    private final ReservationMapper reservationMapper;
-//    private final ReservationCacheLimiter guard;
+//    private final InMemoryReservationLimiter guard;
     private final Map<String, Integer> policyCache = new ConcurrentHashMap<>();
     public LocalLockCacheManager(
             ReservationPolicyMapper reservationPolicyMapper,
             ReservationMapper reservationMapper,
-            ReservationCacheLimiter guard
+            InMemoryReservationLimiter guard
     ) {
         super(reservationPolicyMapper, reservationMapper, guard);
     }
