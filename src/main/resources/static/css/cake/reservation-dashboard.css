@@ -658,6 +658,16 @@
 @media (prefers-reduced-motion: reduce) {
     .reservation-dashboard .reservation-stock-item { transition: none; }
 }
+/* 오늘 여분: 제작현황 아래 맛별 2호·1호 표 */
+.reservation-dashboard .reservation-extra-stock table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.reservation-dashboard .reservation-extra-stock th,
+.reservation-dashboard .reservation-extra-stock td { padding: 4px 2px; border-bottom: 1px solid #e3e5da; text-align: center; }
+.reservation-dashboard .reservation-extra-stock tr > th:first-child { text-align: left; }
+.reservation-dashboard .reservation-extra-stock tbody th { font-weight: 500; }
+.reservation-dashboard .reservation-extra-stock tbody tr:last-child > * { border-bottom: 0; }
+.reservation-dashboard .reservation-extra-stock td { color: #aaa; font-size: 17px; font-variant-numeric: tabular-nums; }
+.reservation-dashboard .reservation-extra-stock td.has-extra { color: #222; font-weight: 800; }
+
 /* 제작현황 열림: 기본 칩 색은 그대로 두고 선택된 필터 칩(#333)과 같은 색 테두리만 표시 (inset이라 크기 변화 없음) */
 .reservation-dashboard [data-stock-panel-toggle][aria-expanded="true"],
 .reservation-dashboard [data-stock-panel-toggle][aria-expanded="true"]:hover {
