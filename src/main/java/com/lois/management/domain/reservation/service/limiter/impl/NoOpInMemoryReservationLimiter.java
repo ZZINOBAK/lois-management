@@ -1,8 +1,9 @@
-package com.lois.management.domain.reservation.service.limiter;
+package com.lois.management.domain.reservation.service.limiter.impl;
 
 import com.lois.management.domain.reservation.ReservationPolicy;
 import com.lois.management.domain.reservation.mapper.ReservationMapper;
 import com.lois.management.domain.reservation.mapper.ReservationPolicyMapper;
+import com.lois.management.domain.reservation.service.limiter.AbstractInMemoryReservationLimiter;
 import lombok.Getter;
 
 import java.time.LocalDate;
@@ -11,7 +12,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Getter
-public class NoOpReservationLimiter extends AbstractReservationCacheLimiter {
+public class NoOpInMemoryReservationLimiter extends AbstractInMemoryReservationLimiter {
     private final ReservationPolicyMapper reservationPolicyMapper;
     private final ReservationMapper reservationMapper;
 
@@ -25,7 +26,7 @@ public class NoOpReservationLimiter extends AbstractReservationCacheLimiter {
     private final Map<String, Integer> hourlyReservationCounter =
             new ConcurrentHashMap<>();
 
-    public NoOpReservationLimiter(
+    public NoOpInMemoryReservationLimiter(
             ReservationPolicyMapper reservationPolicyMapper,
             ReservationMapper reservationMapper
     ) {

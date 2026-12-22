@@ -1,5 +1,6 @@
-package com.lois.management.domain.reservation.service.limiter;
+package com.lois.management.domain.reservation.service.limiter.impl;
 
+import com.lois.management.domain.reservation.service.limiter.AbstractInMemoryReservationLimiter;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
@@ -11,7 +12,7 @@ import java.util.concurrent.ConcurrentHashMap;
 //@Component("localLockConcurrencyGuard")
 @RequiredArgsConstructor
 @Getter
-public class LocalLockReservationLimiter extends AbstractReservationCacheLimiter {
+public class LocalLockInMemoryReservationLimiter extends AbstractInMemoryReservationLimiter {
 //    private final ReservationCacheManager localLockCacheManager;
 //    private final ReservationMapper reservationMapper;
 //    private final ReservationPolicyMapper reservationPolicyMapper;
@@ -118,6 +119,7 @@ public class LocalLockReservationLimiter extends AbstractReservationCacheLimiter
     @Override
     protected void doInitCounters(String dailyKey, String hourlyKey, int count) {
         this.dailyReservationCounter.merge(dailyKey, count, Integer::sum);
-        this.hourlyReservationCounter.put(hourlyKey, count);
+        // DB 집계는 분 단위 시각별이라 같은 시간대(14:00, 14:30)가 여러 줄로 올 수 있어 더한다
+        this.hourlyReservationCounter.merge(hourlyKey, count, Integer::sum);
     }
 }

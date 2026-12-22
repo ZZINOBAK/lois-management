@@ -80,17 +80,40 @@ public abstract class AbstractReservationLimiter implements ReservationLimiter {
 
     @Override
     public final boolean tryAcceptReservation(LocalDate resDate, LocalTime resTime) {
-        System.out.println("플래그 체크 시작");
-        if (!tryCheckFlag(resDate, resTime)) {
-            System.out.println("플래그 걸려있음");
-            return false;
+        beforeAcceptReservation();
+
+        boolean accepted;
+        try {
+            System.out.println("플래그 체크 시작");
+            if (!tryCheckFlag(resDate, resTime)) {
+                System.out.println("플래그 걸려있음");
+                accepted = false;
+            } else {
+                System.out.println("플래그 안걸려있음. 예약 진행.");
+                accepted = doTryAcceptReservation(resDate, resTime);
+            }
+        } catch (RuntimeException | Error e) {
+            abortAcceptReservation();
+            throw e;
         }
 
-        System.out.println("플래그 안걸려있음. 예약 진행.");
-        return doTryAcceptReservation(resDate, resTime);
+        afterAcceptReservation();
+        return accepted;
     }
 
     protected abstract boolean doTryAcceptReservation(LocalDate resDate, LocalTime resTime);
+
+    // 예약 접수 직전에 호출된다. 기본은 아무것도 하지 않는다.
+    protected void beforeAcceptReservation() {
+    }
+
+    // 예약 접수가 끝난 뒤(성공·실패 모두) 호출된다. 기본은 아무것도 하지 않는다.
+    protected void afterAcceptReservation() {
+    }
+
+    // 예약 접수 도중 예외가 나면 호출된다. 기본은 아무것도 하지 않는다.
+    protected void abortAcceptReservation() {
+    }
 
 }
 

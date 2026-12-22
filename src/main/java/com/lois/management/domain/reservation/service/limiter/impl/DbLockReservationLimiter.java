@@ -1,8 +1,9 @@
-package com.lois.management.domain.reservation.service.limiter;
+package com.lois.management.domain.reservation.service.limiter.impl;
 
 import com.lois.management.domain.reservation.ReservationPolicy;
 import com.lois.management.domain.reservation.mapper.ReservationMapper;
 import com.lois.management.domain.reservation.mapper.ReservationPolicyMapper;
+import com.lois.management.domain.reservation.service.limiter.AbstractReservationLimiter;
 import lombok.RequiredArgsConstructor;
 
 import java.time.LocalDate;

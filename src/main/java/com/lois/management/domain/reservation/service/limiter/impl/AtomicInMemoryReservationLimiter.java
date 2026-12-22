@@ -1,5 +1,6 @@
-package com.lois.management.domain.reservation.service.limiter;
+package com.lois.management.domain.reservation.service.limiter.impl;
 
+import com.lois.management.domain.reservation.service.limiter.AbstractInMemoryReservationLimiter;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
@@ -12,7 +13,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 //@Component("atomicConcurrencyGuard")
 @RequiredArgsConstructor
 @Getter
-public class AtomicReservationLimiter extends AbstractReservationCacheLimiter {
+public class AtomicInMemoryReservationLimiter extends AbstractInMemoryReservationLimiter {
 
 //    private final ReservationMapper reservationMapper;
 //    private final ReservationPolicyMapper reservationPolicyMapper;
@@ -122,6 +123,8 @@ public class AtomicReservationLimiter extends AbstractReservationCacheLimiter {
     protected void doInitCounters(String dailyKey, String hourlyKey, int count) {
         this.dailyReservationCounter.computeIfAbsent(dailyKey, k -> new java.util.concurrent.atomic.AtomicInteger(0))
                 .addAndGet(count);
-        this.hourlyReservationCounter.put(hourlyKey, new java.util.concurrent.atomic.AtomicInteger(count));
+        // DB 집계는 분 단위 시각별이라 같은 시간대(14:00, 14:30)가 여러 줄로 올 수 있어 더한다
+        this.hourlyReservationCounter.computeIfAbsent(hourlyKey, k -> new java.util.concurrent.atomic.AtomicInteger(0))
+                .addAndGet(count);
     }
 }

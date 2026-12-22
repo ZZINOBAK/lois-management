@@ -95,3 +95,8 @@ solapi:
 
 gemini:
   api-key: ${GEMINI_API_KEY}
+
+reservation:
+  cache:
+    resync-lock-wait-ms: 5000
+    resync-max-attempts: 3
