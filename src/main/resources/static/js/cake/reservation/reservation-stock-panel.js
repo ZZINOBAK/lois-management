@@ -33,23 +33,19 @@
             const name = document.createElement('strong');
             name.textContent = need.cakeFlavor;
             card.append(name);
-            if (need.cakeFlavor === '기타') {
-                const note = document.createElement('p'); note.textContent = '준비 중'; card.append(note);
-            } else {
-                const controls = document.createElement('div'); controls.className = 'reservation-stock-controls';
-                const count = document.createElement('strong'); count.textContent = need.stockQuantity;
-                const createButton = (action, text) => {
-                    const button = document.createElement('button');
-                    button.type = 'button'; button.textContent = text;
-                    button.dataset.stockAction = action; button.dataset.cakeId = String(need.cakeId);
-                    button.dataset.flavor = need.cakeFlavor;
-                    button.setAttribute('aria-label', need.cakeFlavor + ' ' + selectedSize + '호 1개 ' + (action === 'produce' ? '제작 완료' : '제작 취소'));
-                    button.disabled = writing;
-                    return button;
-                };
-                controls.append(createButton('cancel', '−'), count, createButton('produce', '+'));
-                card.append(controls);
-            }
+            const controls = document.createElement('div'); controls.className = 'reservation-stock-controls';
+            const count = document.createElement('strong'); count.textContent = need.stockQuantity;
+            const createButton = (action, text) => {
+                const button = document.createElement('button');
+                button.type = 'button'; button.textContent = text;
+                button.dataset.stockAction = action; button.dataset.cakeId = String(need.cakeId);
+                button.dataset.flavor = need.cakeFlavor;
+                button.setAttribute('aria-label', need.cakeFlavor + ' ' + selectedSize + '호 1개 ' + (action === 'produce' ? '제작 완료' : '제작 취소'));
+                button.disabled = writing;
+                return button;
+            };
+            controls.append(createButton('cancel', '−'), count, createButton('produce', '+'));
+            card.append(controls);
             fragment.append(card);
         }
         items.replaceChildren(fragment);
@@ -73,12 +69,11 @@
         }
         return row;
     }
-    // 호수 선택과 무관하게 맛별 2호·1호 여분을 함께 보여 준다. 재고를 세지 않는 기타는 뺀다.
+    // 호수 선택과 무관하게 맛별 2호·1호 여분을 함께 보여 준다.
     function renderExtra(needs) {
         if (!extraItems) return;
         const quantitiesByFlavor = new Map();
         for (const need of needs) {
-            if (need.cakeFlavor === '기타') continue;
             const quantities = quantitiesByFlavor.get(need.cakeFlavor) || {};
             quantities[need.cakeSize] = extraQuantity(need);
             quantitiesByFlavor.set(need.cakeFlavor, quantities);

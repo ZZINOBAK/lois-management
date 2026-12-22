@@ -66,12 +66,12 @@
     padding: 17px 8px; border-bottom: 1px solid #e9e7df; line-height: 1.5;
 }
 .cake-production .cake-production-reservation-table th:first-child,
-.cake-production .cake-production-reservation-table td:first-child { width: 48px; color: #747467; }
+.cake-production .cake-production-reservation-table td:first-child { width: 42px; color: #747467; }
 .cake-production .cake-production-reservation-table th:nth-child(2),
-.cake-production .cake-production-reservation-table td:nth-child(2) { width: 125px; white-space: nowrap; }
+.cake-production .cake-production-reservation-table td:nth-child(2) { width: 112px; white-space: nowrap; }
 /* 예약 시간은 검정색. 픽업 완료·제작 완료 행의 회색 취소선은 아래 규칙이 그대로 덮어쓴다. */
 .cake-production .cake-production-reservation-table td:nth-child(2) { color: #000; }
-.cake-production .cake-production-reservation-table td:nth-child(3) { font-weight: 600; overflow-wrap: anywhere; }
+.cake-production .cake-production-reservation-table td:nth-child(3) { padding-top: 10px; padding-bottom: 10px; font-weight: 600; overflow-wrap: anywhere; }
 .cake-production .cake-production-reservation-table th:last-child,
 .cake-production .cake-production-reservation-table .cake-production-reservation-status {
     width: 82px; white-space: nowrap;
@@ -117,7 +117,8 @@
 .cake-production [data-flavor="레몬"] { --cake-color: #f4d92b; --cake-ink: #40370c; }
 .cake-production [data-flavor-code="VANILLA"],
 .cake-production [data-flavor="바닐라"] { --cake-color: #efdcae; --cake-ink: #3e3217; }
-.cake-production [data-flavor-code="STRAWBERRY"] { --cake-color: #f29bb2; --cake-ink: #4a1424; }
+.cake-production [data-flavor-code="STRAWBERRY"],
+.cake-production [data-flavor="딸기"] { --cake-color: #f29bb2; --cake-ink: #4a1424; }
 .cake-production [data-flavor-code="BASQUE_CHEESE"],
 .cake-production [data-flavor-code="BASQUE"],
 .cake-production [data-flavor="바스크"] {
@@ -141,11 +142,15 @@
     --cake-color: linear-gradient(180deg, #5a3a28 0 10%, #f1e4cc 10% 72%, #b98a5e 72% 100%);
     --cake-ink: #3a2418;
 }
-.cake-production [data-production-action="other"],
-.cake-production .cake-production-card[data-flavor-code="CUSTOM"],
-.cake-production .cake-production-card[data-flavor="기타"] { --cake-color: #61b4d9; --cake-ink: #123748; }
+.cake-production [data-flavor-code="CHARLOTTE"],
+.cake-production [data-flavor="샤를로트"] {
+    /* 샤를로트 투톤: 예약 대시보드와 같은 색. 위 베리 무스(분홍) / 아래 레이디핑거 시트(비스킷색) */
+    --cake-color: linear-gradient(180deg, #f2b8c6 0 50%, #e0b077 50% 100%); --cake-ink: #4a2418;
+}
+/* 커스텀: 연한 차콜 */
+.cake-production [data-flavor-code="CUSTOM"],
+.cake-production [data-flavor="커스텀"] { --cake-color: #6b6f75; --cake-ink: #fafaf8; }
 .cake-production .cake-production-flavor { font-size: 28px; font-weight: 750; letter-spacing: -.04em; }
-.cake-production .cake-production-button-note { font-size: 13px; font-weight: 600; }
 .cake-production .cake-production-button:active:not(:disabled) { transform: scale(.98); }
 .cake-production .cake-production-button:disabled { opacity: .55; cursor: wait; }
 .cake-production .cake-production-button:focus-visible { outline: 3px solid #243e55; outline-offset: 4px; }
@@ -187,11 +192,32 @@
 .cake-production .cake-production-cancel:focus-visible { outline: 3px solid #243e55; outline-offset: 3px; }
 
 .cake-production .cake-production-needs { min-height: 0; overflow: auto; margin: 0; padding: 0 0 12px; border-bottom: 2px solid #dcdad0; }
-.cake-production .cake-production-needs h2 span { margin-left: 6px; color: #747467; font-size: 13px; font-weight: 400; }
-.cake-production .cake-production-needs-list { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px 24px; padding: 0; margin: 0; list-style: none; }
-.cake-production .cake-production-need { display: flex; align-items: baseline; gap: 8px; font-size: 15px; font-weight: 400; color: #747467; }
-.cake-production .cake-production-need.is-needed { color: #292823; font-size: 21px; font-weight: 750; }
-.cake-production .is-needed .cake-production-need-quantity { color: #702440; font-size: 28px; font-weight: 800; }
+/* 제작 필요 수량: 왼쪽 칸에 세로로 쓴 호수, 오른쪽에 맛별 색 네모 4칸. 색은 케이크 버튼과 같은 --cake-color를 쓴다. */
+.cake-production .cake-production-needs-two,
+.cake-production .cake-production-needs-one { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 6px; }
+.cake-production .cake-production-needs h3 {
+    display: flex; align-items: center; justify-content: center; margin: 0;
+    border-right: 4px solid #5b5d49; color: #292823; font-size: 17px; font-weight: 800; line-height: 1.08;
+    /* 칸이 좁아 "2호"가 한 글자씩 줄바꿈되어 세로로 보인다. */
+    padding: 0 2px; text-align: center; word-break: break-all;
+}
+.cake-production .cake-production-needs-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 0; margin: 0; list-style: none; }
+.cake-production .cake-production-need {
+    display: flex; align-items: center; justify-content: space-between; gap: 2px;
+    height: 42px; padding: 0 7px; border-radius: 8px;
+    background: var(--cake-color, #d4c5ad); color: var(--cake-ink, #392d24);
+    font-size: 17px; font-weight: 750; letter-spacing: -.05em; white-space: nowrap;
+}
+/* 0개인 맛은 재고 계산에 쓰이므로 HTML에는 두고 화면에서만 숨긴다. */
+.cake-production .cake-production-need:not(.is-needed) { display: none; }
+.cake-production .cake-production-need-quantity { font-size: 22px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.cake-production .cake-production-need.is-two-digit { padding: 0 5px; font-size: 16px; }
+.cake-production .is-two-digit .cake-production-need-quantity { font-size: 20px; }
+.cake-production .cake-production-needs-done { margin: 10px 0 0; color: #747467; font-size: 15px; line-height: 1.4; }
+.cake-production .cake-production-needs-done[hidden] { display: none; }
+/* 초코딸기: 이름은 딸기 쪽으로 넘어가도 읽히게 그림자, 숫자는 딸기 위라 가나슈색 */
+.cake-production .cake-production-need[data-flavor="초코딸기"] { text-shadow: 0 1px 3px rgba(0, 0, 0, .55); }
+.cake-production .cake-production-need[data-flavor="초코딸기"] .cake-production-need-quantity { color: #4a2c22; text-shadow: none; }
 .cake-production .cake-production-needs-warning { font-size: 13px; color: #8b3237; line-height: 1.6; }
 .cake-production .cake-production-needs-warning[hidden] { display: none; }
 
@@ -200,16 +226,57 @@
 .cake-production .cake-production-reservation-table .is-picked-up td {
     text-decoration: line-through; text-decoration-thickness: 1.5px; color: #747467;
 }
-.cake-production .is-production-ready .cake-production-reservation-status { color: #356346; font-weight: 700; }
+/* 맛 이름 네모: 자리와 너비는 모두 같게, 색은 제작 필요인 예약에만 넣는다. */
+.cake-production .cake-production-reservation-flavor {
+    display: block; width: 100%; max-width: 108px; padding: 5px 4px; border-radius: 8px; text-align: center;
+}
+.cake-production .is-production-needed .cake-production-reservation-flavor { background: var(--cake-color, #d4c5ad); color: var(--cake-ink, #392d24); font-weight: 750; }
+.cake-production .is-production-needed[data-flavor="초코딸기"] .cake-production-reservation-flavor { text-shadow: 0 1px 3px rgba(0, 0, 0, .55); }
+/* 좁은 화면(태블릿 세로): 색 네모 안의 글자가 겹치거나 줄바꿈되지 않게 3칸으로 줄이고 표 간격을 좁힌다. */
+@media (max-width: 960px) {
+    .cake-production .cake-production-needs-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .cake-production .cake-production-reservation-table { font-size: 17px; }
+    .cake-production .cake-production-reservation-table th,
+    .cake-production .cake-production-reservation-table td { padding-left: 4px; padding-right: 4px; }
+    .cake-production .cake-production-reservation-table th:first-child,
+    .cake-production .cake-production-reservation-table td:first-child { width: 30px; }
+    .cake-production .cake-production-reservation-table th:nth-child(2),
+    .cake-production .cake-production-reservation-table td:nth-child(2) { width: 84px; }
+    .cake-production .cake-production-reservation-table th:first-child { white-space: nowrap; font-size: 12px; }
+    .cake-production .cake-production-size-column { width: 30px; }
+    .cake-production .cake-production-size-badge,
+    .cake-production .is-production-needed .cake-production-reservation-status { font-size: 17px; }
+    .cake-production .cake-production-reservation-status { font-size: 16px; }
+    .cake-production .cake-production-reservation-table th:last-child,
+    .cake-production .cake-production-reservation-table .cake-production-reservation-status { width: 72px; }
+    .cake-production .cake-production-reservation-flavor { white-space: nowrap; }
+}
+.cake-production .is-production-ready .cake-production-reservation-status { color: #747467; }
+
+/* 픽업 30분 전부터 아직 제작 필요인 예약: 번호 자리에 느낌표, 시간을 크게. 멀리서도 보이게 두 칸을 버건디로 채운다. */
+.cake-production .cake-production-time-due { display: none; }
+.cake-production .is-due-soon .cake-production-time { display: none; }
+.cake-production .is-due-soon .cake-production-time-due { display: inline; }
+.cake-production .cake-production-reservation-table .is-due-soon td { border-bottom: 2px solid #faf9f7; }
+.cake-production .cake-production-reservation-table .is-due-soon td:first-child {
+    color: transparent;
+    background: #702440 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 4.5 29 27.5H3Z' fill='%23fff' stroke='%23fff' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M16 12v7' stroke='%23702440' stroke-width='3.2' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='24' r='1.9' fill='%23702440'/%3E%3C/svg%3E") center / 30px no-repeat;
+}
+.cake-production .cake-production-reservation-table .is-due-soon td:nth-child(2) {
+    padding: 0 4px; background: #702440; color: #fff;
+    font-size: 38px; font-weight: 800; line-height: 1; letter-spacing: -.04em; font-variant-numeric: tabular-nums;
+}
+.cake-production .is-due-soon .cake-production-reservation-status { color: #702440; }
+@media (max-width: 960px) {
+    .cake-production .cake-production-reservation-table .is-due-soon td:first-child { background-size: 24px; }
+    .cake-production .cake-production-reservation-table .is-due-soon td:nth-child(2) { font-size: 32px; }
+}
 
 .cake-production .is-production-needed .cake-production-reservation-status { font-size: 21px; font-weight: 750; }
 
 .cake-production .cake-production-stock {
     align-self: center; font-size: 54px; font-weight: 800; line-height: 1;
     font-variant-numeric: tabular-nums; letter-spacing: -.04em;
-}
-.cake-production .cake-production-button[data-production-action="other"] {
-    display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between;
 }
 
 .cake-production .cake-production-reservations-heading {
@@ -235,16 +302,12 @@
 .cake-production .cake-production-nav-link:hover { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08); transform: translateY(-1px); }
 .cake-production .cake-production-nav-link:focus-visible { outline: 3px solid #88a891; outline-offset: 3px; }
 
-.cake-production .cake-production-needs-one { display: flex; align-items: baseline; gap: 14px; margin-top: 10px; padding-top: 12px; border-top: 1.5px solid #dcdad0; }
+.cake-production .cake-production-needs-one { margin-top: 12px; padding-top: 14px; border-top: 1.5px solid #dcdad0; }
 .cake-production .cake-production-needs-one[hidden] { display: none; }
-.cake-production .cake-production-needs-one h3 { flex: none; margin: 0; color: #747467; font-size: 13px; }
+/* 1호 칸은 예약 목록의 1호 글씨와 같은 버건디 */
+.cake-production .cake-production-needs-one h3 { border-right-color: #702440; color: #702440; }
 .cake-production .cake-production-size-column { width: 40px; padding-left: 3px; padding-right: 3px; }
 .cake-production .cake-production-size-badge { font-size: 20px; font-weight: 700; color: #702440; white-space: nowrap; }
 .cake-production .cake-production-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-
-.cake-production .cake-production-needs-one .cake-production-needs-list { gap: 8px 16px; }
-.cake-production .cake-production-needs-one .cake-production-need { gap: 5px; font-size: 13px; }
-.cake-production .cake-production-needs-one .cake-production-need.is-needed { font-size: 14px; }
-.cake-production .cake-production-needs-one .cake-production-need-quantity { font-size: 14px; }
 
 .cake-production .cake-production-title-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }

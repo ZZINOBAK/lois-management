@@ -607,7 +607,6 @@
     transition: transform .12s, opacity .12s;
 }
 .reservation-dashboard .reservation-stock-item > strong { font-size: 14px; font-weight: 750; letter-spacing: -.03em; overflow-wrap: anywhere; }
-.reservation-dashboard .reservation-stock-item > p { margin: 0; font-size: 12px; font-weight: 600; }
 /* 맛 색상: 제작관리 화면(cake-production.css)과 같은 색. 제작현황 조회 결과에는 flavor_code가 없어 맛 이름으로 고른다. */
 .reservation-dashboard .reservation-stock-item[data-flavor="가나슈"] { --cake-color: #4a2c22; --cake-ink: #fff8f0; }
 .reservation-dashboard .reservation-stock-item[data-flavor="무화과"] { --cake-color: #a65674; --cake-ink: #fff5f8; }
@@ -631,7 +630,7 @@
     /* 샤를로트 투톤: 위 베리 무스(분홍) / 아래 레이디핑거 시트(비스킷색) */
     --cake-color: linear-gradient(180deg, #f2b8c6 0 50%, #e0b077 50% 100%); --cake-ink: #4a2418;
 }
-.reservation-dashboard .reservation-stock-item[data-flavor="기타"] { --cake-color: #61b4d9; --cake-ink: #123748; }
+.reservation-dashboard .reservation-stock-item[data-flavor="커스텀"] { --cake-color: #6b6f75; --cake-ink: #fafaf8; }
 .reservation-dashboard .reservation-stock-controls { display: flex; justify-content: center; }
 .reservation-dashboard .reservation-stock-controls strong {
     font-size: 26px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.04em;
