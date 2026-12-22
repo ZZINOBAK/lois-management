@@ -865,6 +865,7 @@
     font-size: 13px;
     color: var(--christmas-muted);
 }
+.christmas-row--head > span:last-child { padding-left: 9px; text-align: left; } /* "픽업" 제목을 수정 버튼이 아니라 "✓ 완료" 위에 맞춘다 */
 .christmas-row__no { font-size: 13px; color: var(--christmas-muted); font-variant-numeric: tabular-nums; }
 .christmas-row__time { font-weight: 600; font-variant-numeric: tabular-nums; }
 .christmas-row__flavor { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
