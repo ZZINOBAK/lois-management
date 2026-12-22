@@ -39,23 +39,19 @@
 
 .reservation-list {
     --reservation-gap: 4px;
-    --reservation-columns: 40px 98px 48px 110px 30px 78px 100px 58px;
-    --reservation-min-width: 714px;
+    --reservation-columns: 36px 80px 48px 84px 34px 44px 82px 72px 60px;
+    --reservation-min-width: 596px;
     overflow-x: auto;
 }
 
 .reservation-list--today {
-    --reservation-columns: 40px 48px 110px 30px 78px 100px 58px;
+    --reservation-columns: 40px 48px 110px 34px 44px 84px 84px 66px;
     --reservation-min-width: 616px;
-}
-
-.reservation-list--today .thead,
-.reservation-list--today .summary-row {
-    justify-content: space-between;
 }
 
 .reservation-list .thead,
 .reservation-list .summary-row {
+    justify-content: space-between;
     grid-template-columns: var(--reservation-columns);
     min-width: var(--reservation-min-width);
     gap: var(--reservation-gap);
@@ -83,12 +79,6 @@
     font-variant-numeric: tabular-nums;
 }
 
-.reservation-list .summary-row .badge-paid,
-.reservation-list .summary-row .badge-unpaid,
-.reservation-list .summary-row .pickup-btn {
-    font-size: 16px;
-}
-
 .reservation-list .thead > div,
 .reservation-list .summary-row > div,
 .reservation-list .summary-row .pickup-btn {
@@ -96,7 +86,8 @@
 }
 
 .reservation-list .summary-row .pickup-btn {
-    min-width: 100px;
+    width: 100%;
+    min-width: 0;
 }
 
 .reservation-list--today .reservation-date {
@@ -128,21 +119,15 @@
     opacity: 0.6;
 }
 
-/* 결제 뱃지 */
-/* 결제완료는 색 없이 표시하고, 미결제만 제작관리 페이지의 버건디(#702440)로 강조한다. */
-.badge-paid {
-    padding: 4px 10px;
-    border-radius: 999px;
-    border: 1px solid #ccc;
-    font-size: 0.75rem;
+/* 결제·예약 상태: 글자로만 표시하고, 결X와 제작 필요만 버건디(#702440)로 강조한다. */
+.reservation-list .summary-row .paid-mark,
+.reservation-list .summary-row .reservation-status {
+    color: #222;
+    font-weight: 700;
 }
-.badge-unpaid {
-    padding: 4px 10px;
-    border-radius: 999px;
-    border: 1px solid #702440;
-    background: #702440;
-    color: #fff;
-    font-size: 0.75rem;
+.reservation-list .summary-row .paid-mark.is-unpaid,
+[data-status="RESERVED"] > .summary-row:not(:has(.production-ready-btn)) .reservation-status {
+    color: #702440;
 }
 
 .date-popover {
@@ -559,12 +544,24 @@
     box-shadow: inset 0 0 0 2px #702440;
 }
 
-/* 제작 완료: 제작관리 페이지의 '제작 완료' 색(#356346)과 통일 */
-.reservation-dashboard .reservation-list .summary-row .pickup-btn.production-ready-btn {
-    background-color: #356346;
-    border-color: #356346;
-    color: #fff;
+/* 픽업 버튼: 제작 여부와 관계없이 같은 모양 */
+.reservation-dashboard .reservation-list .summary-row .pickup-btn {
+    height: 38px;
+    padding: 0;
+    border: 2px solid #356346;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow: none;
+    color: #356346;
+    font-family: inherit;
+    font-size: 17px;
     font-weight: 700;
+}
+.reservation-dashboard .reservation-list .summary-row .pickup-btn.picked-btn {
+    border: 1px solid #999;
+    opacity: 1;
+    font-size: 15px;
+    font-weight: 500;
 }
 
 .reservation-dashboard .reservation-stock-panel { margin: 0 0 12px; padding: 12px; border: 1px solid #dcded4; border-radius: 14px; background: #f8f9f3; }

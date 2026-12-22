@@ -22,18 +22,18 @@
         <span class="reservation-flavor ellipsis" th:text="${r.cakeFlavor}"></span>
         <div th:text="${r.cakeSize + '호'}"></div><!-- 케이크 사이즈 -->
         <div><!-- 결제 여부 -->
-            <span th:classappend="${r.paid} ? 'badge-paid' : 'badge-unpaid'">
-                                        <span th:text="${r.paid} ? '결제완료' : '미결제'"></span>
-                                    </span>
+            <b class="paid-mark" th:classappend="${r.paid} ? '' : ' is-unpaid'" th:text="${r.paid} ? '결O' : '결X'"></b>
         </div>
-        <div class="pickup-cell"><!-- 픽업 상태 버튼 -->
-            <div class="pickup-cell">
-                <button type="button" class="btn pickup-btn" data-reservation-pickup
-                        th:classappend="${r.status == 'PICKED_UP' ? 'picked-btn' : (r.status == 'RESERVED' and productionReadyIds != null and #lists.contains(productionReadyIds, r.id) ? 'production-ready-btn' : '')}"
-                        th:attr="data-pickup-url=@{/api/reservations/pickup/{id}(id=${r.id})}, data-cancel-url=@{/api/reservations/pickup-cancel/{id}(id=${r.id})}">
-                    <span data-pickup-label th:text="${r.status == 'PICKED_UP' ? '픽업 완료' : (r.status == 'RESERVED' ? (productionReadyIds != null and #lists.contains(productionReadyIds, r.id) ? '제작 완료' : '제작 필요') : '-')}"></span>
-                </button>
-            </div>
+        <div><!-- 예약 상태 -->
+            <span class="reservation-status" data-pickup-label th:text="${r.status == 'PICKED_UP' ? '픽업 완료' : (r.status == 'RESERVED' ? (productionReadyIds != null and #lists.contains(productionReadyIds, r.id) ? '제작 완료' : '제작 필요') : '-')}"></span>
+        </div>
+        <div class="pickup-cell"><!-- 픽업·취소 버튼: 픽업할 수 없는 상태(대기 등)에는 없음. production-ready-btn은 제작 완료 여부 표시용 -->
+            <button type="button" class="btn pickup-btn" data-reservation-pickup
+                    th:if="${r.status == 'RESERVED' or r.status == 'PICKED_UP'}"
+                    th:classappend="${r.status == 'PICKED_UP' ? 'picked-btn' : (productionReadyIds != null and #lists.contains(productionReadyIds, r.id) ? 'production-ready-btn' : '')}"
+                    th:attr="data-pickup-url=@{/api/reservations/pickup/{id}(id=${r.id})}, data-cancel-url=@{/api/reservations/pickup-cancel/{id}(id=${r.id})}">
+                <span data-pickup-action th:text="${r.status == 'PICKED_UP'} ? '취소' : '픽업'"></span>
+            </button>
         </div>
 
         <div class="phone" th:text="${r.contactSuffix}"></div><!-- 뒤 4자리 -->
