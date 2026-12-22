@@ -74,7 +74,8 @@
                         row.dataset.status === 'RESERVED' && readyIds.has(row.dataset.reservationId));
                     const label = row.querySelector('[data-pickup-label]');
                     if (label) label.textContent = row.dataset.status === 'PICKED_UP' ? '픽업 완료' :
-                        row.dataset.status === 'RESERVED' ? (readyIds.has(row.dataset.reservationId) ? '제작 완료' : '제작 필요') : '-';
+                        row.dataset.status === 'RESERVED' ? (readyIds.has(row.dataset.reservationId) ? '제작 완료' : '제작 필요') :
+                        row.dataset.status === 'WAITING' ? '대기' : '-';
                 }
             }
         }
@@ -125,7 +126,10 @@
             currentRow.querySelector('[data-reservation-summary]').classList.toggle('picked', !cancel);
             currentButton.classList.toggle('picked-btn', !cancel);
             currentButton.classList.toggle('production-ready-btn', false);
-            currentButton.querySelector('[data-pickup-label]').textContent = cancel ? '제작 필요' : '픽업 완료';
+            const label = currentRow.querySelector('[data-pickup-label]');
+            if (label) label.textContent = cancel ? '제작 필요' : '픽업 완료';
+            const action = currentRow.querySelector('[data-pickup-action]');
+            if (action) action.textContent = cancel ? '픽업' : '취소';
             const time = currentRow.querySelector('[data-pickup-time]');
             if (time) time.hidden = true;
             updateDueSoonRows();
