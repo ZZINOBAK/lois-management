@@ -35,6 +35,17 @@
             const key = element.dataset.cakeId + ':' + element.dataset.cakeSize;
             element.textContent = String(quantities.get(key) ?? 0);
         }
+        updateCardReservations(needs);
+    }
+
+    // 카드의 "예약" 이름표: 선택한 호수의 오늘 총 예약 수 (픽업 완료 포함)
+    function updateCardReservations(needs) {
+        const quantities = new Map(needs.map(need => [
+            String(need.cakeId) + ':' + String(need.cakeSize), need.totalReservationQuantity
+        ]));
+        for (const element of root.querySelectorAll('[data-card-reserved]')) {
+            element.textContent = String(quantities.get(element.dataset.cakeId + ':' + selectedSize) ?? 0);
+        }
     }
 
     // 예약 대시보드와 같은 기준: 픽업 30분 전부터, 시간이 지나도 제작 필요로 남아 있으면 계속 강조한다.
@@ -82,10 +93,12 @@
     // 제작 필요 수량에 없는 맛(1호 예약이 없는 맛)도 카드에는 재고를 보여 주기 위해 카드의 호수별 재고를 함께 쓴다.
     for (const element of root.querySelectorAll('[data-card-stock]')) {
         if (element.dataset.stockOne !== undefined) {
-            initialNeeds.push({ cakeId: element.dataset.cakeId, cakeSize: '1', stockQuantity: element.dataset.stockOne });
+            initialNeeds.push({ cakeId: element.dataset.cakeId, cakeSize: '1', stockQuantity: element.dataset.stockOne,
+                totalReservationQuantity: element.dataset.reservedOne });
         }
         if (element.dataset.stockTwo !== undefined) {
-            initialNeeds.push({ cakeId: element.dataset.cakeId, cakeSize: '2', stockQuantity: element.dataset.stockTwo });
+            initialNeeds.push({ cakeId: element.dataset.cakeId, cakeSize: '2', stockQuantity: element.dataset.stockTwo,
+                totalReservationQuantity: element.dataset.reservedTwo });
         }
     }
     updateCardStocks(initialNeeds);

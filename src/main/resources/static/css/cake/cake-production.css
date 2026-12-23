@@ -274,8 +274,20 @@
 
 .cake-production .is-production-needed .cake-production-reservation-status { font-size: 21px; font-weight: 750; }
 
+/* 케이크 버튼: 이름은 왼쪽 위, 오늘 총 예약 이름표는 오른쪽 위, 현재 재고는 오른쪽 아래 */
+.cake-production .cake-production-button > * { grid-area: 1 / 1 / 2 / -1; }
+.cake-production .cake-production-reserved {
+    align-self: start; justify-self: end; margin: -6px -10px 0 0; padding: 5px 10px; border-radius: 99px;
+    background: #fffaf2; color: #292823; font-size: 18px; font-weight: 700; line-height: 1.2; white-space: nowrap;
+}
+.cake-production .cake-production-reserved b { font-size: 21px; font-weight: 800; font-variant-numeric: tabular-nums; }
+/* 좁은 화면: 버튼이 좁아 이름과 부딪히지 않도록 이름표를 왼쪽 아래로 내린다. */
+@media (max-width: 960px) {
+    .cake-production .cake-production-reserved { align-self: end; justify-self: start; margin: 0 0 -4px -12px; padding: 5px 8px; font-size: 15px; }
+    .cake-production .cake-production-reserved b { font-size: 19px; }
+}
 .cake-production .cake-production-stock {
-    align-self: center; font-size: 54px; font-weight: 800; line-height: 1;
+    align-self: end; justify-self: end; font-size: 54px; font-weight: 800; line-height: 1;
     font-variant-numeric: tabular-nums; letter-spacing: -.04em;
 }
 
