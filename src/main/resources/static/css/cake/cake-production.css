@@ -276,15 +276,21 @@
 
 /* 케이크 버튼: 이름은 왼쪽 위, 오늘 총 예약 이름표는 오른쪽 위, 현재 재고는 오른쪽 아래 */
 .cake-production .cake-production-button > * { grid-area: 1 / 1 / 2 / -1; }
+/* 버튼 오른쪽 위 모서리에 붙은 탭. 버튼 안쪽 여백(24px)만큼 바깥으로 당겨 모서리에 맞춘다. */
 .cake-production .cake-production-reserved {
-    align-self: start; justify-self: end; margin: -6px -10px 0 0; padding: 5px 10px; border-radius: 99px;
-    background: #fffaf2; color: #292823; font-size: 18px; font-weight: 700; line-height: 1.2; white-space: nowrap;
+    align-self: start; justify-self: end; margin: -24px -24px 0 0; padding: 8px 14px 8px 13px; border-radius: 0 20px 0 14px;
+    background: #fffaf2; color: #292823; font-size: 14px; font-weight: 600; line-height: 1.2; white-space: nowrap;
 }
-.cake-production .cake-production-reserved b { font-size: 21px; font-weight: 800; font-variant-numeric: tabular-nums; }
-/* 좁은 화면: 버튼이 좁아 이름과 부딪히지 않도록 이름표를 왼쪽 아래로 내린다. */
+.cake-production .cake-production-reserved b { margin-left: 3px; font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+/* 맛 이름은 탭보다 아래에서 시작해 이름이 길거나 예약이 많아도 부딪히지 않는다. */
+.cake-production .cake-production-button .cake-production-flavor { margin-top: 18px; }
 @media (max-width: 960px) {
-    .cake-production .cake-production-reserved { align-self: end; justify-self: start; margin: 0 0 -4px -12px; padding: 5px 8px; font-size: 15px; }
-    .cake-production .cake-production-reserved b { font-size: 19px; }
+    .cake-production .cake-production-reserved { padding: 6px 12px; }
+    .cake-production .cake-production-reserved b { font-size: 20px; }
+    .cake-production .cake-production-button .cake-production-flavor { margin-top: 16px; }
+}
+@media (max-width: 600px) {
+    .cake-production .cake-production-reserved { margin: -18px -18px 0 0; border-top-right-radius: 16px; }
 }
 .cake-production .cake-production-stock {
     align-self: end; justify-self: end; font-size: 54px; font-weight: 800; line-height: 1;

@@ -54,7 +54,7 @@
                                data-reserved-two=${#lists.isEmpty(cardNeed) ? 0 : cardNeed[0].totalReservationQuantity}"
                       th:text="${#lists.isEmpty(cardNeed) ? 0 : cardNeed[0].stockQuantity}">0</span>
                 <!-- 선택한 호수의 오늘 총 예약 수 (픽업 완료 포함) -->
-                <span class="cake-production-reserved">예약 <b data-card-reserved
+                <span class="cake-production-reserved">오늘 예약 <b data-card-reserved
                       th:attr="data-cake-id=${c.id}"
                       th:text="${#lists.isEmpty(cardNeed) ? 0 : cardNeed[0].totalReservationQuantity}">0</b></span>
             </button>
