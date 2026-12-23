@@ -27,6 +27,18 @@
     display: none;
 }
 
+/* 가로 화면: 예약 목록을 내려도 왼쪽 칸이 따라다닌다. 화면보다 길 때만 왼쪽 안에서 스크롤한다. */
+@media (width >= 888px) {
+    .reservation-dashboard-production {
+        position: sticky;
+        top: 8px;
+        max-height: calc(100vh - 16px);
+        max-height: calc(100dvh - 16px);
+        overflow-y: auto;
+        overscroll-behavior-y: contain;
+    }
+}
+
 @media (width < 888px) {
     .reservation-dashboard-layout {
         grid-template-columns: minmax(0, 1fr);
@@ -679,6 +691,7 @@
 .reservation-dashboard .reservation-extra-stock tbody tr:last-child > * { border-bottom: 0; }
 .reservation-dashboard .reservation-extra-stock td { color: #aaa; font-size: 17px; font-variant-numeric: tabular-nums; }
 .reservation-dashboard .reservation-extra-stock td.has-extra { color: #222; font-weight: 800; }
+.reservation-dashboard .reservation-extra-stock td.reservation-extra-stock__empty { color: #747467; font-size: 14px; text-align: left; }
 
 /* 제작현황 열림: 기본 칩 색은 그대로 두고 선택된 필터 칩(#333)과 같은 색 테두리만 표시 (inset이라 크기 변화 없음) */
 .reservation-dashboard [data-stock-panel-toggle][aria-expanded="true"],

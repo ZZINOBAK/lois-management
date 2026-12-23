@@ -70,18 +70,30 @@
         }
         return row;
     }
-    // 호수 선택과 무관하게 맛별 2호·1호 여분을 함께 보여 준다.
+    function createExtraMessageRow(message) {
+        const row = document.createElement('tr');
+        const cell = document.createElement('td');
+        cell.className = 'reservation-extra-stock__empty';
+        cell.setAttribute('colspan', '3');
+        cell.textContent = message;
+        row.append(cell);
+        return row;
+    }
+    // 호수 선택과 무관하게 여분이 있는 맛만 2호·1호를 함께 보여 준다. 수량을 받지 못하면(null) 여분 없음과 구분해 알린다.
     function renderExtra(needs) {
         if (!extraItems) return;
         const quantitiesByFlavor = new Map();
-        for (const need of needs) {
+        for (const need of needs || []) {
             const quantities = quantitiesByFlavor.get(need.cakeFlavor) || {};
             quantities[need.cakeSize] = extraQuantity(need);
             quantitiesByFlavor.set(need.cakeFlavor, quantities);
         }
-        const fragment = document.createDocumentFragment();
-        quantitiesByFlavor.forEach((quantities, flavor) => fragment.append(createExtraRow(flavor, quantities)));
-        extraItems.replaceChildren(fragment);
+        const rows = [];
+        quantitiesByFlavor.forEach((quantities, flavor) => {
+            if (Object.values(quantities).some(quantity => quantity > 0)) rows.push(createExtraRow(flavor, quantities));
+        });
+        if (rows.length === 0) rows.push(createExtraMessageRow(needs ? '여분 없음' : '수량을 확인할 수 없습니다.'));
+        extraItems.replaceChildren(...rows);
     }
     function createSummaryRow(className, texts) {
         const row = document.createElement('li');
@@ -151,7 +163,7 @@
             render(needs); renderExtra(needs); renderReservationSummary(needs); loaded = true; status.textContent = ''; disableButtons(false);
         } catch (error) {
             if (requestGeneration !== generation || panel.hidden) return;
-            renderExtra([]); // 예전 여분을 보고 판매하지 않도록 비운다.
+            renderExtra(null); // 예전 여분을 보고 판매하지 않도록 비운다.
             renderReservationSummary(null);
             status.textContent = '수량을 확인할 수 없습니다. 새로고침해 주세요.';
             notify('현재 수량을 갱신하지 못했습니다. 새로고침해 확인해 주세요.');
@@ -202,7 +214,7 @@
         } finally {
             writing = false;
             if (!loaded) {
-                renderExtra([]);
+                renderExtra(null);
                 renderReservationSummary(null);
             }
             disableButtons(!loaded);
