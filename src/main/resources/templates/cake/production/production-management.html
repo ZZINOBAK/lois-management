@@ -111,9 +111,9 @@
                           waiting=${#aggregates.sum(productionNeeds.![reservationQuantity])}">
                 <h2 id="production-reservations-title">오늘 예약</h2>
                 <p class="cake-production-totals">
-                    <span>총 <b data-total="reserved" th:text="${total}">0</b>건</span>
-                    <span>픽업 <b data-total="picked-up" th:text="${total - waiting}">0</b>건</span>
                     <span class="is-main">미픽업 <b data-total="not-picked-up" th:text="${waiting}">0</b>건</span>
+                    <span>픽업 <b data-total="picked-up" th:text="${total - waiting}">0</b>건</span>
+                    <span>총 <b data-total="reserved" th:text="${total}">0</b>건</span>
                 </p>
             </div>
             <div class="cake-production-reservation-scroll" tabindex="0" role="region" aria-label="오늘 예약 목록">

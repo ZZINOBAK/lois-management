@@ -120,7 +120,7 @@
         updateCardStocks(latestNeeds);
     }
 
-    // 제목 옆 합계: 제작 필요 수량(총·1호·2호)과 오늘 예약(총·픽업·미픽업). 1호와 2호를 합친 값이다.
+    // 제목 옆 합계: 제작 필요 수량(총·1호·2호)과 오늘 예약(미픽업·픽업·총). 1호와 2호를 합친 값이다.
     function renderTotals(needs) {
         const sum = (rows, field) => rows.reduce((total, need) => total + (Number(need[field]) || 0), 0);
         const ofSize = size => needs.filter(need => Number(need.cakeSize) === size);

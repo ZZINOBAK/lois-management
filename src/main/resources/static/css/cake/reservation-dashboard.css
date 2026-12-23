@@ -1058,7 +1058,7 @@
 }
 .christmas-edit .christmas-pick__item input:focus-visible:not(:checked) + .reservation-edit-flavor { outline: 3px solid #702440; outline-offset: 2px; }
 
-/* ===== 오늘 예약 카드: 총·픽업은 검정, 미픽업만 버건디 (제작관리의 "오늘 예약" 합계와 같은 색) ===== */
+/* ===== 오늘 예약 카드: 미픽업만 버건디, 픽업·총은 검정 (제작관리의 "오늘 예약" 합계와 같은 색) ===== */
 .today-reservations { margin: 0 0 12px; border: 1px solid #dcded4; border-radius: 14px; background: #fff; color: #292823; }
 .today-reservations summary { display: block; padding: 11px 12px; border-radius: 14px; cursor: pointer; list-style: none; touch-action: manipulation; }
 .today-reservations summary::-webkit-details-marker { display: none; }
@@ -1071,8 +1071,8 @@
 .today-reservations__totals b { display: block; font-size: 25px; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .today-reservations__totals .is-main b { color: #702440; }
 .today-reservations__flavors { margin: 0 12px; padding: 6px 0 10px; border-top: 1.5px solid #dcdad0; list-style: none; }
-.today-reservations__row { display: grid; grid-template-columns: minmax(0, 1fr) 36px 36px 40px; align-items: center; padding: 3px 0; text-align: center; font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.today-reservations__row > :last-child { color: #702440; }
+.today-reservations__row { display: grid; grid-template-columns: minmax(0, 1fr) 40px 36px 36px; align-items: center; padding: 3px 0; text-align: center; font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.today-reservations__row > :nth-child(2) { color: #702440; }
 .today-reservations__row > :first-child { text-align: left; }
 .today-reservations__head { font-size: 12px; font-weight: 600; }
 .today-reservations__head > :first-child { padding-left: 7px; }
@@ -1087,7 +1087,7 @@
 /* 제작현황이 목록 위로 올라가는 좁은 화면: 맛별 목록을 두 칸으로 나눈다 */
 @media (width < 888px) {
     .today-reservations__flavors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
-    .today-reservations__row { grid-template-columns: minmax(0, 1fr) 52px 52px 60px; }
+    .today-reservations__row { grid-template-columns: minmax(0, 1fr) 60px 52px 52px; }
     .today-reservations__head.is-second { display: grid; }
     .today-reservations__empty { grid-column: 1 / -1; }
 }

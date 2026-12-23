@@ -106,14 +106,14 @@
 
                 <div class="reservation-dashboard-layout">
                     <div class="reservation-dashboard-production">
-                        <!-- 오늘 예약: 평소에는 총·픽업·미픽업만, 누르면 맛별로 펼쳐진다. 제작현황이 받아 온 수량으로 reservation-stock-panel.js가 채운다 -->
+                        <!-- 오늘 예약: 평소에는 미픽업·픽업·총만, 누르면 맛별로 펼쳐진다. 제작현황이 받아 온 수량으로 reservation-stock-panel.js가 채운다 -->
                         <details class="today-reservations" data-today-reservations>
                             <summary>
                                 <span class="today-reservations__title">오늘 예약</span>
                                 <span class="today-reservations__totals">
-                                    <span>총 <b data-today-total>-</b></span>
-                                    <span>픽업 <b data-today-picked-up>-</b></span>
                                     <span class="is-main">미픽업 <b data-today-not-picked-up>-</b></span>
+                                    <span>픽업 <b data-today-picked-up>-</b></span>
+                                    <span>총 <b data-today-total>-</b></span>
                                 </span>
                             </summary>
                             <ul class="today-reservations__flavors" data-today-flavors></ul>
