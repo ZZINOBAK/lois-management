@@ -3,6 +3,7 @@
     if (!panel) return;
     const items = panel.querySelector('[data-stock-panel-items]');
     const extraItems = document.querySelector('[data-extra-stock-items]');
+    const todayReservations = document.querySelector('[data-today-reservations]');
     const status = panel.querySelector('[data-stock-panel-status]');
     const sizeButtons = [...panel.querySelectorAll('[data-stock-size]')];
     let generation = 0;
@@ -82,6 +83,60 @@
         quantitiesByFlavor.forEach((quantities, flavor) => fragment.append(createExtraRow(flavor, quantities)));
         extraItems.replaceChildren(fragment);
     }
+    function createSummaryRow(className, texts) {
+        const row = document.createElement('li');
+        row.className = className;
+        for (const text of texts) {
+            const cell = document.createElement('span');
+            cell.textContent = String(text);
+            row.append(cell);
+        }
+        return row;
+    }
+    function createFlavorSummaryRow(flavor, total, notPickedUp) {
+        const row = createSummaryRow('today-reservations__row', [flavor, total, total - notPickedUp, notPickedUp]);
+        row.setAttribute('aria-label', flavor + ' 총 ' + total + '건, 픽업 ' + (total - notPickedUp) + '건, 미픽업 ' + notPickedUp + '건');
+        row.firstElementChild.className = 'today-reservations__flavor';
+        row.firstElementChild.dataset.flavor = flavor;
+        return row;
+    }
+    // 오늘 예약 카드: 1호와 2호를 합친 총·픽업·미픽업 건수와 맛별 건수. 수량을 받지 못하면(null) "-"로 비운다.
+    function renderReservationSummary(needs) {
+        if (!todayReservations) return;
+        const byFlavor = new Map();
+        let total = 0;
+        let notPickedUp = 0;
+        for (const need of needs || []) {
+            const flavor = byFlavor.get(need.cakeFlavor) || { total: 0, notPickedUp: 0 };
+            flavor.total += need.totalReservationQuantity;
+            flavor.notPickedUp += need.reservationQuantity;
+            byFlavor.set(need.cakeFlavor, flavor);
+            total += need.totalReservationQuantity;
+            notPickedUp += need.reservationQuantity;
+        }
+        const show = (selector, value) => { todayReservations.querySelector(selector).textContent = needs ? String(value) : '-'; };
+        show('[data-today-total]', total);
+        show('[data-today-picked-up]', total - notPickedUp);
+        show('[data-today-not-picked-up]', notPickedUp);
+
+        const rows = [];
+        byFlavor.forEach((flavor, name) => {
+            if (flavor.total > 0) rows.push(createFlavorSummaryRow(name, flavor.total, flavor.notPickedUp));
+        });
+        const fragment = document.createDocumentFragment();
+        if (rows.length === 0) {
+            fragment.append(createSummaryRow('today-reservations__empty', [needs ? '오늘 예약이 없습니다.' : '수량을 확인할 수 없습니다.']));
+        } else {
+            // 세로 화면은 맛을 두 칸으로 나누므로 제목 줄이 하나 더 필요하다. (가로에서는 CSS로 숨긴다)
+            for (const extraClass of ['', ' is-second']) {
+                const head = createSummaryRow('today-reservations__row today-reservations__head' + extraClass, ['맛', '총', '픽업', '미픽업']);
+                head.setAttribute('aria-hidden', 'true');
+                fragment.append(head);
+            }
+            fragment.append(...rows);
+        }
+        todayReservations.querySelector('[data-today-flavors]').replaceChildren(fragment);
+    }
     async function load() {
         const requestGeneration = ++generation;
         loaded = false;
@@ -93,10 +148,11 @@
             const needs = await response.json();
             if (!Array.isArray(needs)) throw new Error('Invalid stock data');
             if (requestGeneration !== generation || panel.hidden) return;
-            render(needs); renderExtra(needs); loaded = true; status.textContent = ''; disableButtons(false);
+            render(needs); renderExtra(needs); renderReservationSummary(needs); loaded = true; status.textContent = ''; disableButtons(false);
         } catch (error) {
             if (requestGeneration !== generation || panel.hidden) return;
             renderExtra([]); // 예전 여분을 보고 판매하지 않도록 비운다.
+            renderReservationSummary(null);
             status.textContent = '수량을 확인할 수 없습니다. 새로고침해 주세요.';
             notify('현재 수량을 갱신하지 못했습니다. 새로고침해 확인해 주세요.');
         }
@@ -145,7 +201,10 @@
             notify('처리 결과를 확인할 수 없습니다. 새로고침하여 상태를 확인해 주세요.');
         } finally {
             writing = false;
-            if (!loaded) renderExtra([]);
+            if (!loaded) {
+                renderExtra([]);
+                renderReservationSummary(null);
+            }
             disableButtons(!loaded);
         }
     });
