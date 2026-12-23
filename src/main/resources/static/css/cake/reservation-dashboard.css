@@ -1075,8 +1075,10 @@
 .today-reservations__row > :nth-child(2) { color: #702440; }
 .today-reservations__row > :first-child { text-align: left; }
 .today-reservations__head { font-size: 12px; font-weight: 600; }
-.today-reservations__head > :first-child { padding-left: 7px; }
-.today-reservations__head.is-second { display: none; }
+.today-reservations__head > :first-child { font-size: 16px; font-weight: 800; }
+.today-reservations__size > ul { margin: 0; padding: 0; list-style: none; }
+.today-reservations__size + .today-reservations__size { margin-top: 8px; padding-top: 6px; border-top: 1.5px solid #dcdad0; }
+.today-reservations__size[data-size="1"] .today-reservations__head > :first-child { color: #702440; }
 .today-reservations__row > .today-reservations__flavor {
     margin-right: 3px; padding: 4px 7px; border-radius: 7px;
     background: var(--cake-color, #d4c5ad); color: var(--cake-ink, #392d24);
@@ -1084,10 +1086,10 @@
 }
 .today-reservations__flavor[data-flavor="초코딸기"] { text-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
 .today-reservations__empty { padding: 6px 0; color: #747467; font-size: 14px; }
-/* 제작현황이 목록 위로 올라가는 좁은 화면: 맛별 목록을 두 칸으로 나눈다 */
+/* 제작현황이 목록 위로 올라가는 좁은 화면: 2호는 왼쪽, 1호는 오른쪽에 나란히 둔다 */
 @media (width < 888px) {
     .today-reservations__flavors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
     .today-reservations__row { grid-template-columns: minmax(0, 1fr) 60px 52px 52px; }
-    .today-reservations__head.is-second { display: grid; }
+    .today-reservations__size + .today-reservations__size { margin-top: 0; padding-top: 0; border-top: 0; }
     .today-reservations__empty { grid-column: 1 / -1; }
 }

@@ -100,17 +100,29 @@
         row.firstElementChild.dataset.flavor = flavor;
         return row;
     }
-    // 오늘 예약 카드: 1호와 2호를 합친 미픽업·픽업·총 건수와 맛별 건수. 수량을 받지 못하면(null) "-"로 비운다.
+    // 한 호수의 맛별 표. 오늘 예약이 없는 맛은 빼고, 모든 맛에 예약이 없으면 null
+    function createSizeSummary(size, needs) {
+        const rows = needs
+            .filter(need => need.cakeSize === size && need.totalReservationQuantity > 0)
+            .map(need => createFlavorSummaryRow(need.cakeFlavor, need.totalReservationQuantity, need.reservationQuantity));
+        if (rows.length === 0) return null;
+        const head = createSummaryRow('today-reservations__row today-reservations__head', [size + '호', '미픽업', '픽업', '총']);
+        head.setAttribute('aria-hidden', 'true');
+        const list = document.createElement('ul');
+        list.setAttribute('aria-label', size + '호 맛별 예약');
+        list.append(head, ...rows);
+        const section = document.createElement('li');
+        section.className = 'today-reservations__size';
+        section.dataset.size = String(size);
+        section.append(list);
+        return section;
+    }
+    // 오늘 예약 카드: 위쪽 건수는 1호와 2호를 합친 값, 펼친 표는 호수별 맛 건수. 수량을 받지 못하면(null) "-"로 비운다.
     function renderReservationSummary(needs) {
         if (!todayReservations) return;
-        const byFlavor = new Map();
         let total = 0;
         let notPickedUp = 0;
         for (const need of needs || []) {
-            const flavor = byFlavor.get(need.cakeFlavor) || { total: 0, notPickedUp: 0 };
-            flavor.total += need.totalReservationQuantity;
-            flavor.notPickedUp += need.reservationQuantity;
-            byFlavor.set(need.cakeFlavor, flavor);
             total += need.totalReservationQuantity;
             notPickedUp += need.reservationQuantity;
         }
@@ -119,23 +131,11 @@
         show('[data-today-picked-up]', total - notPickedUp);
         show('[data-today-not-picked-up]', notPickedUp);
 
-        const rows = [];
-        byFlavor.forEach((flavor, name) => {
-            if (flavor.total > 0) rows.push(createFlavorSummaryRow(name, flavor.total, flavor.notPickedUp));
-        });
-        const fragment = document.createDocumentFragment();
-        if (rows.length === 0) {
-            fragment.append(createSummaryRow('today-reservations__empty', [needs ? '오늘 예약이 없습니다.' : '수량을 확인할 수 없습니다.']));
-        } else {
-            // 세로 화면은 맛을 두 칸으로 나누므로 제목 줄이 하나 더 필요하다. (가로에서는 CSS로 숨긴다)
-            for (const extraClass of ['', ' is-second']) {
-                const head = createSummaryRow('today-reservations__row today-reservations__head' + extraClass, ['맛', '미픽업', '픽업', '총']);
-                head.setAttribute('aria-hidden', 'true');
-                fragment.append(head);
-            }
-            fragment.append(...rows);
+        const sections = [2, 1].map(size => createSizeSummary(size, needs || [])).filter(Boolean);
+        if (sections.length === 0) {
+            sections.push(createSummaryRow('today-reservations__empty', [needs ? '오늘 예약이 없습니다.' : '수량을 확인할 수 없습니다.']));
         }
-        todayReservations.querySelector('[data-today-flavors]').replaceChildren(fragment);
+        todayReservations.querySelector('[data-today-flavors]').replaceChildren(...sections);
     }
     async function load() {
         const requestGeneration = ++generation;
