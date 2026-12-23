@@ -62,7 +62,15 @@
         </div>
         <aside class="cake-production-reservations" aria-labelledby="production-reservations-title">
             <section class="cake-production-needs" aria-labelledby="production-needs-title">
-                <h2 id="production-needs-title">제작 필요 수량</h2>
+                <!-- 합계: 처음에는 서버가 채우고, 수량을 다시 받으면 cake-production.js의 renderTotals가 바꾼다 -->
+                <div class="cake-production-total-heading">
+                    <h2 id="production-needs-title">제작 필요 수량</h2>
+                    <p class="cake-production-totals">
+                        <span class="is-main">총 <b data-total="required" th:text="${#aggregates.sum(productionNeeds.![requiredQuantity])}">0</b>개</span>
+                        <span>1호 <b data-total="required-one" th:text="${#aggregates.sum(productionNeeds.?[cakeSize == 1].![requiredQuantity])}">0</b>개</span>
+                        <span>2호 <b data-total="required-two" th:text="${#aggregates.sum(productionNeeds.?[cakeSize == 2].![requiredQuantity])}">0</b>개</span>
+                    </p>
+                </div>
                 <p class="cake-production-needs-warning" data-production-needs-warning hidden>수량을 갱신하지 못했습니다. 현재 표시가 최신이 아닐 수 있습니다.</p>
                 <div class="cake-production-needs-two">
                 <h3>2호</h3>
@@ -98,8 +106,15 @@
                 </div>
             </section>
             <section class="cake-production-reservation-panel" aria-labelledby="production-reservations-title">
-            <div class="cake-production-reservations-heading">
+            <div class="cake-production-reservations-heading cake-production-total-heading"
+                 th:with="total=${#aggregates.sum(productionNeeds.![totalReservationQuantity])},
+                          waiting=${#aggregates.sum(productionNeeds.![reservationQuantity])}">
                 <h2 id="production-reservations-title">오늘 예약</h2>
+                <p class="cake-production-totals">
+                    <span>총 <b data-total="reserved" th:text="${total}">0</b>건</span>
+                    <span>픽업 <b data-total="picked-up" th:text="${total - waiting}">0</b>건</span>
+                    <span class="is-main">미픽업 <b data-total="not-picked-up" th:text="${waiting}">0</b>건</span>
+                </p>
             </div>
             <div class="cake-production-reservation-scroll" tabindex="0" role="region" aria-label="오늘 예약 목록">
             <table class="cake-production-reservation-table" th:fragment="reservationTable" data-production-reservation-table>
