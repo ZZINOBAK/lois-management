@@ -621,29 +621,29 @@
 }
 .reservation-dashboard .reservation-stock-item > strong { font-size: 14px; font-weight: 750; letter-spacing: -.03em; overflow-wrap: anywhere; }
 /* 맛 색상: 제작관리 화면(cake-production.css)과 같은 색. 제작현황 조회 결과에는 flavor_code가 없어 맛 이름으로 고른다. */
-.reservation-dashboard .reservation-stock-item[data-flavor="가나슈"] { --cake-color: #4a2c22; --cake-ink: #fff8f0; }
-.reservation-dashboard .reservation-stock-item[data-flavor="무화과"] { --cake-color: #a65674; --cake-ink: #fff5f8; }
-.reservation-dashboard .reservation-stock-item[data-flavor="모카"] { --cake-color: #b08560; --cake-ink: #1f140b; }
-.reservation-dashboard .reservation-stock-item[data-flavor="레몬"] { --cake-color: #f4d92b; --cake-ink: #40370c; }
-.reservation-dashboard .reservation-stock-item[data-flavor="바닐라"] { --cake-color: #efdcae; --cake-ink: #3e3217; }
-.reservation-dashboard .reservation-stock-item[data-flavor="딸기"] { --cake-color: #f29bb2; --cake-ink: #4a1424; }
-.reservation-dashboard .reservation-stock-item[data-flavor="바치케"] {
+.reservation-dashboard :is(.reservation-stock-item, .reservation-edit-flavor)[data-flavor="가나슈"] { --cake-color: #4a2c22; --cake-ink: #fff8f0; }
+.reservation-dashboard :is(.reservation-stock-item, .reservation-edit-flavor)[data-flavor="무화과"] { --cake-color: #a65674; --cake-ink: #fff5f8; }
+.reservation-dashboard :is(.reservation-stock-item, .reservation-edit-flavor)[data-flavor="모카"] { --cake-color: #b08560; --cake-ink: #1f140b; }
+.reservation-dashboard :is(.reservation-stock-item, .reservation-edit-flavor)[data-flavor="레몬"] { --cake-color: #f4d92b; --cake-ink: #40370c; }
+.reservation-dashboard :is(.reservation-stock-item, .reservation-edit-flavor)[data-flavor="바닐라"] { --cake-color: #efdcae; --cake-ink: #3e3217; }
+.reservation-dashboard :is(.reservation-stock-item, .reservation-edit-flavor)[data-flavor="딸기"] { --cake-color: #f29bb2; --cake-ink: #4a1424; }
+.reservation-dashboard :is(.reservation-stock-item, .reservation-edit-flavor)[data-flavor="바치케"] {
     --cake-color: linear-gradient(180deg, #5b3a1e 0 9%, #f0cf8c 9% 100%); --cake-ink: #3a2410;
 }
-.reservation-dashboard .reservation-stock-item[data-flavor="초코딸기"] {
+.reservation-dashboard :is(.reservation-stock-item, .reservation-edit-flavor)[data-flavor="초코딸기"] {
     --cake-color: linear-gradient(90deg, #4a2c22 0 50%, #f29bb2 50% 100%); --cake-ink: #fff8f0;
 }
 .reservation-dashboard .reservation-stock-item[data-flavor="초코딸기"] > strong { text-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
 .reservation-dashboard .reservation-stock-item[data-flavor="초코딸기"] .reservation-stock-controls strong { text-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
-.reservation-dashboard .reservation-stock-item[data-flavor="티라미슈"],
-.reservation-dashboard .reservation-stock-item[data-flavor="티라미수"] {
+.reservation-dashboard :is(.reservation-stock-item, .reservation-edit-flavor)[data-flavor="티라미슈"],
+.reservation-dashboard :is(.reservation-stock-item, .reservation-edit-flavor)[data-flavor="티라미수"] {
     --cake-color: linear-gradient(180deg, #5a3a28 0 9%, #f1e4cc 9% 72%, #b98a5e 72% 100%); --cake-ink: #3a2418;
 }
-.reservation-dashboard .reservation-stock-item[data-flavor="샤를로트"] {
+.reservation-dashboard :is(.reservation-stock-item, .reservation-edit-flavor)[data-flavor="샤를로트"] {
     /* 샤를로트 투톤: 위 베리 무스(분홍) / 아래 레이디핑거 시트(비스킷색) */
     --cake-color: linear-gradient(180deg, #f2b8c6 0 50%, #e0b077 50% 100%); --cake-ink: #4a2418;
 }
-.reservation-dashboard .reservation-stock-item[data-flavor="커스텀"] { --cake-color: #6b6f75; --cake-ink: #fafaf8; }
+.reservation-dashboard :is(.reservation-stock-item, .reservation-edit-flavor)[data-flavor="커스텀"] { --cake-color: #6b6f75; --cake-ink: #fafaf8; }
 .reservation-dashboard .reservation-stock-controls { display: flex; justify-content: center; }
 .reservation-dashboard .reservation-stock-controls strong {
     font-size: 26px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.04em;
@@ -1044,3 +1044,16 @@
     font-variant-numeric: tabular-nums;
     letter-spacing: 1px;
 }
+
+/* ===== 예약 수정 창의 맛 버튼: 제작 현황 카드와 같은 맛별 색 (위의 --cake-color 규칙을 같이 쓴다) ===== */
+.reservation-edit-flavors { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.christmas-edit .reservation-edit-flavor {
+    min-height: 46px; border: 0; background: var(--cake-color, #d4c5ad); color: var(--cake-ink, #392d24);
+    font-size: 17px; font-weight: 700; letter-spacing: -.03em; white-space: nowrap;
+}
+.christmas-edit .reservation-edit-flavor[data-flavor="초코딸기"] { text-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
+.christmas-edit .christmas-pick__item input:checked + .reservation-edit-flavor {
+    background: var(--cake-color, #d4c5ad); color: var(--cake-ink, #392d24); font-weight: 700;
+    box-shadow: none; outline: 3px solid #292823; outline-offset: 2px;
+}
+.christmas-edit .christmas-pick__item input:focus-visible:not(:checked) + .reservation-edit-flavor { outline: 3px solid #702440; outline-offset: 2px; }

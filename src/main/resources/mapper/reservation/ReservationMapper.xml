@@ -427,6 +427,7 @@
             <if test="reservation.resDate != null">res_date = #{reservation.resDate},</if>
             <if test="reservation.resTime != null">res_time = #{reservation.resTime},</if>
             <if test="reservation.cakeSize != null">cake_size = #{reservation.cakeSize},</if>
+            <if test="reservation.cakeId != null">cake_id = #{reservation.cakeId},</if>
             <if test="reservation.contact != null">
                 contact = #{reservation.contact},
                 contact_suffix = #{reservation.contactSuffix},

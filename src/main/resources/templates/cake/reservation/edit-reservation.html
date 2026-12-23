@@ -1,124 +1,113 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="ko">
-<head th:replace="~{fragments/head :: head('Edit Reservations', ~{::pageResources})}">
-    <!-- 페이지 별 리소스 추가 -->
-    <th:block th:fragment="pageResources">
-        <link rel="stylesheet" th:href="@{/css/index.css}">
-        <link rel="stylesheet" th:href="@{/css/common-dashboard.css}">
-    </th:block>
-</head>
 <body>
-    <div class="wrap">
-        <!-- ✨ 공통 헤더 -->
-        <header th:replace="~{fragments/header :: header}"></header>
 
-        <!-- 이 페이지 내용 -->
-        <main>
-            <section class="content">
-                <div class="list-header">
-                    <div>
-                        <h2 class="section-title">예약 수정</h2>
-                        <p style="color: var(--muted); font-size: 14px; margin: 0;">
-                            예약 정보를 변경한 뒤 저장해주세요.
-                        </p>
-                    </div>
+<!-- 예약 대시보드 수정 창 내용. 디자인과 입력 방식(날짜·연락처)은 크리스마스 수정 창과 같은 클래스·속성을 쓴다.
+     저장에 성공하면 reservation.js가 창을 닫고 보던 목록을 다시 불러온다 -->
+<form th:fragment="reservationEdit" class="christmas-edit" data-reservation-edit
+      th:hx-patch="@{/reservations/{id}(id=${r.id})}" hx-swap="none"
+      hx-disabled-elt="#reservation-edit-submit"
+      th:attr="hx-confirm=${r.status == 'PICKED_UP' ? '픽업 완료된 건입니다. 저장하시겠습니까?' : null}">
+    <header class="christmas-edit__head">
+        <h2 class="christmas-edit__title">예약 수정</h2>
+        <span class="christmas-edit__flavor" th:text="${r.cakeFlavor}">가나슈</span>
+    </header>
 
-                    <!-- 뒤로가기 버튼 -->
-                    <a class="cta" th:href="@{/reservations}" href="/reservations" role="button">
-                        <div class="title">목록으로</div>
-                    </a>
-                </div>
-
-                <!-- 수정 폼 카드 -->
-                <div class="row" style="display:block; max-width: 520px;">
-                    <form th:object="${reservation}" th:action="@{/reservations/{id}(id=*{id})}" method="post"
-                        style="display:flex; flex-direction:column; gap:14px;">
-
-                        <input type="hidden" name="_method" value="patch" />
-
-
-                        <!-- id 숨김 -->
-                        <input type="hidden" th:field="*{id}" />
-
-                        <!-- 날짜 -->
-                        <div>
-                            <label style="display:block; font-size:14px; margin-bottom:4px;">
-                                수령 날짜
-                            </label>
-                            <input type="date" th:name="resDate"
-                                th:value="${#temporals.format(reservation.resDate, 'yyyy-MM-dd')}" />
-                        </div>
-
-                        <!-- 시간 -->
-                        <div>
-                            <label style="display:block; font-size:14px; margin-bottom:4px;">
-                                수령 시간
-                            </label>
-                            <input type="time" th:name="resTime"
-                                th:value="${#temporals.format(reservation.resTime, 'HH:mm')}" />
-                        </div>
-
-                        <!-- 맛 / 케이크 정보 (현재는 텍스트로) -->
-                        <div>
-                            <label style="display:block; font-size:14px; margin-bottom:4px;">
-                                케이크 맛
-                            </label>
-                            <input type="text" th:field="*{cakeFlavor}" placeholder="예: 딸기 생크림"
-                                style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid #ddd; font-size:14px;" />
-                        </div>
-
-                        <!-- 호수 -->
-                        <div>
-                            <label style="display:block; font-size:14px; margin-bottom:4px;">
-                                케이크 호수
-                            </label>
-                            <input type="number" min="1" th:field="*{cakeSize}"
-                                style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid #ddd; font-size:14px;" />
-                        </div>
-
-                        <!-- 연락처 -->
-                        <div>
-                            <label style="display:block; font-size:14px; margin-bottom:4px;">
-                                연락처
-                            </label>
-                            <input type="tel" th:field="*{contact}" placeholder="010-0000-0000"
-                                style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid #ddd; font-size:14px;" />
-                        </div>
-
-                        <!-- 결제 여부 -->
-                        <div style="display:flex; align-items:center; gap:8px; margin-top:4px;">
-                            <input type="checkbox" th:field="*{paid}" id="paid-checkbox"
-                                style="width:16px; height:16px;" />
-                            <label for="paid-checkbox" style="font-size:14px;">
-                                결제 완료
-                            </label>
-                        </div>
-
-                        <!-- 메모 -->
-                        <div>
-                            <label style="display:block; font-size:14px; margin-bottom:4px;">
-                                메모
-                            </label>
-                            <textarea th:field="*{note}" rows="3"
-                                style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid #ddd; font-size:14px; resize: vertical;"></textarea>
-                        </div>
-
-                        <!-- 버튼 영역 -->
-                        <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:10px;">
-                            <button class="btn" type="button" onclick="location.href='/reservations'">
-                                취소
-                            </button>
-                            <button class="btn" type="submit" style="background: var(--accent); color:#fff;">
-                                저장
-                            </button>
-                        </div>
-                    </form>
-                </div>
-            </section>
-        </main>
-
-        <!-- 공통 푸터 -->
-        <footer th:replace="~{fragments/footer :: footer}"></footer>
+    <div class="christmas-edit__fields">
+        <!-- 맛: 제작 현황 카드와 같은 색 버튼. 창이 열릴 때 첫 버튼이 선택된 것처럼 보이지 않도록 현재 맛에 초점을 둔다 -->
+        <fieldset class="christmas-edit__choice christmas-edit__field--wide">
+            <legend>맛</legend>
+            <div class="christmas-pick reservation-edit-flavors">
+                <label class="christmas-pick__item" th:each="c : ${cakes}">
+                    <input type="radio" name="cakeId" th:value="${c.id}" th:checked="${c.id == r.cakeId}"
+                           th:autofocus="${c.id == r.cakeId}" required>
+                    <span class="christmas-pick__label reservation-edit-flavor" th:attr="data-flavor=${c.flavor}"
+                          th:text="${c.flavor}">가나슈</span>
+                </label>
+            </div>
+        </fieldset>
+        <!-- 시간: 9:30 ~ 21:00, 30분 단위 버튼. 지금 시간이 버튼에 없으면(예: 11:15) 맨 앞에 따로 보여 준다 -->
+        <fieldset class="christmas-edit__choice christmas-edit__field--wide"
+                  th:with="current=${#temporals.format(r.resTime, 'HH:mm')},
+                           onSlot=${r.resTime.minute % 30 == 0 and !r.resTime.isBefore(T(java.time.LocalTime).of(9, 30))
+                                     and !r.resTime.isAfter(T(java.time.LocalTime).of(21, 0))}">
+            <legend>시간</legend>
+            <div class="christmas-pick christmas-pick--time">
+                <label class="christmas-pick__item" th:unless="${onSlot}">
+                    <input type="radio" name="resTime" th:value="${current}" checked required>
+                    <span class="christmas-pick__label" th:text="${#temporals.format(r.resTime, 'H:mm')}">11:15</span>
+                </label>
+                <label class="christmas-pick__item" th:each="i : ${#numbers.sequence(0, 23)}"
+                       th:with="slot=${T(java.time.LocalTime).of(9, 30).plusMinutes(30 * i)}">
+                    <input type="radio" name="resTime" th:value="${#temporals.format(slot, 'HH:mm')}"
+                           th:checked="${#temporals.format(slot, 'HH:mm') == current}" required>
+                    <span class="christmas-pick__label" th:text="${#temporals.format(slot, 'H:mm')}">9:30</span>
+                </label>
+            </div>
+        </fieldset>
+        <!-- 날짜: 년·월·일을 따로 고르고, JS가 합쳐 숨은 resDate(yyyy-MM-dd)에 넣는다 -->
+        <fieldset class="christmas-edit__choice" data-date-picker>
+            <legend>날짜</legend>
+            <input type="hidden" name="resDate" th:value="${r.resDate}" data-date-value>
+            <div class="christmas-date-select">
+                <select data-date-part="year" aria-label="년">
+                    <option th:each="y : ${#numbers.sequence(r.resDate.year - 1, r.resDate.year + 1)}"
+                            th:value="${y}" th:text="|${y}년|" th:selected="${y == r.resDate.year}">2026년</option>
+                </select>
+                <select data-date-part="month" aria-label="월">
+                    <option th:each="m : ${#numbers.sequence(1, 12)}"
+                            th:value="${m}" th:text="|${m}월|" th:selected="${m == r.resDate.monthValue}">12월</option>
+                </select>
+                <select data-date-part="day" aria-label="일">
+                    <option th:each="d : ${#numbers.sequence(1, 31)}"
+                            th:value="${d}" th:text="|${d}일|" th:selected="${d == r.resDate.dayOfMonth}">24일</option>
+                </select>
+            </div>
+        </fieldset>
+        <fieldset class="christmas-edit__choice">
+            <legend>호수</legend>
+            <div class="christmas-pick christmas-pick--two">
+                <label class="christmas-pick__item"><input type="radio" name="cakeSize" value="1" th:checked="${r.cakeSize == 1}" required><span class="christmas-pick__label">1호</span></label>
+                <label class="christmas-pick__item"><input type="radio" name="cakeSize" value="2" th:checked="${r.cakeSize != 1}" required><span class="christmas-pick__label">2호</span></label>
+            </div>
+        </fieldset>
+        <fieldset class="christmas-edit__choice">
+            <legend>결제</legend>
+            <div class="christmas-pick christmas-pick--two">
+                <label class="christmas-pick__item"><input type="radio" name="paid" value="true" th:checked="${r.paid}" required><span class="christmas-pick__label">결O</span></label>
+                <label class="christmas-pick__item"><input type="radio" name="paid" value="false" th:checked="${r.paid == null or !r.paid}" required><span class="christmas-pick__label">결X</span></label>
+            </div>
+        </fieldset>
+        <!-- 연락처: 두 칸을 다 채웠을 때만 숨은 contact를 바꾸고, 아니면 기존 연락처를 그대로 보낸다 -->
+        <fieldset class="christmas-edit__choice"
+                  th:with="digits=${r.contact == null ? '' : r.contact.replaceAll('[^0-9]', '')},
+                           full=${digits.length() == 11 and digits.startsWith('010')}">
+            <legend>연락처</legend>
+            <input type="hidden" name="contact" th:value="${r.contact}" data-phone-contact>
+            <div class="christmas-phone">
+                <span class="christmas-phone__prefix">010</span>
+                <span aria-hidden="true">-</span>
+                <input type="text" data-phone-part inputmode="numeric" pattern="[0-9]{4}" maxlength="4"
+                       th:value="${full ? digits.substring(3, 7) : ''}" aria-label="연락처 가운데 4자리" autocomplete="off">
+                <span aria-hidden="true">-</span>
+                <input type="text" data-phone-part inputmode="numeric" pattern="[0-9]{4}" maxlength="4"
+                       th:value="${digits.length() >= 4 ? digits.substring(digits.length() - 4) : ''}"
+                       aria-label="연락처 마지막 4자리" autocomplete="off">
+            </div>
+        </fieldset>
+        <label class="christmas-edit__field christmas-edit__field--wide">
+            <span>메모</span>
+            <textarea name="note" rows="2" th:text="${r.note}"></textarea>
+        </label>
     </div>
+
+    <p class="christmas-edit__error" data-christmas-edit-error role="alert" hidden></p>
+
+    <footer class="christmas-edit__actions">
+        <button type="button" class="christmas-edit__btn" data-christmas-edit-close>닫기</button>
+        <button type="submit" id="reservation-edit-submit" class="christmas-edit__btn christmas-edit__btn--primary">저장</button>
+    </footer>
+</form>
+
 </body>
 </html>
