@@ -175,6 +175,7 @@ function isDashboardBusy() {
     if (document.getElementById('confirm-modal')?.classList.contains('hidden') === false) return true
     if (document.getElementById('date-popover')?.classList.contains('hidden') === false) return true
     if (document.querySelector('[data-christmas-edit-dialog]')?.open) return true
+    if (document.getElementById('reservation-edit-dialog')?.open) return true
     return Boolean(document.querySelector('[data-pickup-cancel-dialog]')?.open)
 }
 
@@ -208,6 +209,16 @@ document.addEventListener('sse:changed', refreshDashboardFromSse)
 // 저장·삭제가 성공하면 #list(크리스마스 화면)가 통째로 바뀌면서 창도 함께 사라진다.
 document.body.addEventListener('htmx:afterSwap', (e) => {
     if (e.detail.target?.id === 'christmas-edit-dialog') e.detail.target.showModal()
+})
+
+// 예약 대시보드 수정 창: 내용을 받으면 열고, 저장에 성공하면 닫은 뒤 보던 목록(탭·날짜·페이지)을 다시 불러온다.
+document.body.addEventListener('htmx:afterSwap', (e) => {
+    if (e.detail.target?.id === 'reservation-edit-dialog') e.detail.target.showModal()
+})
+document.body.addEventListener('htmx:afterRequest', (e) => {
+    if (!e.detail.successful || !e.detail.elt?.matches?.('[data-reservation-edit]')) return
+    e.detail.elt.closest('dialog')?.close()
+    refreshDashboardFromSse()
 })
 
 document.body.addEventListener('click', (e) => {

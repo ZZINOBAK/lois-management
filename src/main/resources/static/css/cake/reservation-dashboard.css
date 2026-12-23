@@ -27,6 +27,18 @@
     display: none;
 }
 
+/* 가로 화면: 예약 목록을 내려도 왼쪽 칸이 따라다닌다. 화면보다 길 때만 왼쪽 안에서 스크롤한다. */
+@media (width >= 888px) {
+    .reservation-dashboard-production {
+        position: sticky;
+        top: 8px;
+        max-height: calc(100vh - 16px);
+        max-height: calc(100dvh - 16px);
+        overflow-y: auto;
+        overscroll-behavior-y: contain;
+    }
+}
+
 @media (width < 888px) {
     .reservation-dashboard-layout {
         grid-template-columns: minmax(0, 1fr);
@@ -621,29 +633,29 @@
 }
 .reservation-dashboard .reservation-stock-item > strong { font-size: 14px; font-weight: 750; letter-spacing: -.03em; overflow-wrap: anywhere; }
 /* 맛 색상: 제작관리 화면(cake-production.css)과 같은 색. 제작현황 조회 결과에는 flavor_code가 없어 맛 이름으로 고른다. */
-.reservation-dashboard .reservation-stock-item[data-flavor="가나슈"] { --cake-color: #4a2c22; --cake-ink: #fff8f0; }
-.reservation-dashboard .reservation-stock-item[data-flavor="무화과"] { --cake-color: #a65674; --cake-ink: #fff5f8; }
-.reservation-dashboard .reservation-stock-item[data-flavor="모카"] { --cake-color: #b08560; --cake-ink: #1f140b; }
-.reservation-dashboard .reservation-stock-item[data-flavor="레몬"] { --cake-color: #f4d92b; --cake-ink: #40370c; }
-.reservation-dashboard .reservation-stock-item[data-flavor="바닐라"] { --cake-color: #efdcae; --cake-ink: #3e3217; }
-.reservation-dashboard .reservation-stock-item[data-flavor="딸기"] { --cake-color: #f29bb2; --cake-ink: #4a1424; }
-.reservation-dashboard .reservation-stock-item[data-flavor="바치케"] {
+.reservation-dashboard :is(.reservation-stock-item, .reservation-edit-flavor, .today-reservations__flavor)[data-flavor="가나슈"] { --cake-color: #4a2c22; --cake-ink: #fff8f0; }
+.reservation-dashboard :is(.reservation-stock-item, .reservation-edit-flavor, .today-reservations__flavor)[data-flavor="무화과"] { --cake-color: #a65674; --cake-ink: #fff5f8; }
+.reservation-dashboard :is(.reservation-stock-item, .reservation-edit-flavor, .today-reservations__flavor)[data-flavor="모카"] { --cake-color: #b08560; --cake-ink: #1f140b; }
+.reservation-dashboard :is(.reservation-stock-item, .reservation-edit-flavor, .today-reservations__flavor)[data-flavor="레몬"] { --cake-color: #f4d92b; --cake-ink: #40370c; }
+.reservation-dashboard :is(.reservation-stock-item, .reservation-edit-flavor, .today-reservations__flavor)[data-flavor="바닐라"] { --cake-color: #efdcae; --cake-ink: #3e3217; }
+.reservation-dashboard :is(.reservation-stock-item, .reservation-edit-flavor, .today-reservations__flavor)[data-flavor="딸기"] { --cake-color: #f29bb2; --cake-ink: #4a1424; }
+.reservation-dashboard :is(.reservation-stock-item, .reservation-edit-flavor, .today-reservations__flavor)[data-flavor="바치케"] {
     --cake-color: linear-gradient(180deg, #5b3a1e 0 9%, #f0cf8c 9% 100%); --cake-ink: #3a2410;
 }
-.reservation-dashboard .reservation-stock-item[data-flavor="초코딸기"] {
+.reservation-dashboard :is(.reservation-stock-item, .reservation-edit-flavor, .today-reservations__flavor)[data-flavor="초코딸기"] {
     --cake-color: linear-gradient(90deg, #4a2c22 0 50%, #f29bb2 50% 100%); --cake-ink: #fff8f0;
 }
 .reservation-dashboard .reservation-stock-item[data-flavor="초코딸기"] > strong { text-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
 .reservation-dashboard .reservation-stock-item[data-flavor="초코딸기"] .reservation-stock-controls strong { text-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
-.reservation-dashboard .reservation-stock-item[data-flavor="티라미슈"],
-.reservation-dashboard .reservation-stock-item[data-flavor="티라미수"] {
+.reservation-dashboard :is(.reservation-stock-item, .reservation-edit-flavor, .today-reservations__flavor)[data-flavor="티라미슈"],
+.reservation-dashboard :is(.reservation-stock-item, .reservation-edit-flavor, .today-reservations__flavor)[data-flavor="티라미수"] {
     --cake-color: linear-gradient(180deg, #5a3a28 0 9%, #f1e4cc 9% 72%, #b98a5e 72% 100%); --cake-ink: #3a2418;
 }
-.reservation-dashboard .reservation-stock-item[data-flavor="샤를로트"] {
+.reservation-dashboard :is(.reservation-stock-item, .reservation-edit-flavor, .today-reservations__flavor)[data-flavor="샤를로트"] {
     /* 샤를로트 투톤: 위 베리 무스(분홍) / 아래 레이디핑거 시트(비스킷색) */
     --cake-color: linear-gradient(180deg, #f2b8c6 0 50%, #e0b077 50% 100%); --cake-ink: #4a2418;
 }
-.reservation-dashboard .reservation-stock-item[data-flavor="커스텀"] { --cake-color: #6b6f75; --cake-ink: #fafaf8; }
+.reservation-dashboard :is(.reservation-stock-item, .reservation-edit-flavor, .today-reservations__flavor)[data-flavor="커스텀"] { --cake-color: #6b6f75; --cake-ink: #fafaf8; }
 .reservation-dashboard .reservation-stock-controls { display: flex; justify-content: center; }
 .reservation-dashboard .reservation-stock-controls strong {
     font-size: 26px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.04em;
@@ -679,6 +691,7 @@
 .reservation-dashboard .reservation-extra-stock tbody tr:last-child > * { border-bottom: 0; }
 .reservation-dashboard .reservation-extra-stock td { color: #aaa; font-size: 17px; font-variant-numeric: tabular-nums; }
 .reservation-dashboard .reservation-extra-stock td.has-extra { color: #222; font-weight: 800; }
+.reservation-dashboard .reservation-extra-stock td.reservation-extra-stock__empty { color: #747467; font-size: 14px; text-align: left; }
 
 /* 제작현황 열림: 기본 칩 색은 그대로 두고 선택된 필터 칩(#333)과 같은 색 테두리만 표시 (inset이라 크기 변화 없음) */
 .reservation-dashboard [data-stock-panel-toggle][aria-expanded="true"],
@@ -1043,4 +1056,53 @@
     text-align: center;
     font-variant-numeric: tabular-nums;
     letter-spacing: 1px;
+}
+
+/* ===== 예약 수정 창의 맛 버튼: 제작 현황 카드와 같은 맛별 색 (위의 --cake-color 규칙을 같이 쓴다) ===== */
+.reservation-edit-flavors { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.christmas-edit .reservation-edit-flavor {
+    min-height: 46px; border: 0; background: var(--cake-color, #d4c5ad); color: var(--cake-ink, #392d24);
+    font-size: 17px; font-weight: 700; letter-spacing: -.03em; white-space: nowrap;
+}
+.christmas-edit .reservation-edit-flavor[data-flavor="초코딸기"] { text-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
+.christmas-edit .christmas-pick__item input:checked + .reservation-edit-flavor {
+    background: var(--cake-color, #d4c5ad); color: var(--cake-ink, #392d24); font-weight: 700;
+    box-shadow: none; outline: 3px solid #292823; outline-offset: 2px;
+}
+.christmas-edit .christmas-pick__item input:focus-visible:not(:checked) + .reservation-edit-flavor { outline: 3px solid #702440; outline-offset: 2px; }
+
+/* ===== 오늘 예약 카드: 미픽업만 버건디, 픽업·총은 검정 (제작관리의 "오늘 예약" 합계와 같은 색) ===== */
+.today-reservations { margin: 0 0 12px; border: 1px solid #dcded4; border-radius: 14px; background: #fff; color: #292823; }
+.today-reservations summary { display: block; padding: 11px 12px; border-radius: 14px; cursor: pointer; list-style: none; touch-action: manipulation; }
+.today-reservations summary::-webkit-details-marker { display: none; }
+.today-reservations summary:focus-visible { outline: 2px solid #51765e; outline-offset: 2px; }
+.today-reservations__title { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 7px; font-size: 16px; font-weight: 700; }
+.today-reservations__title::after { content: "맛별 보기 ▾"; color: #747467; font-size: 13px; font-weight: 600; }
+.today-reservations[open] .today-reservations__title::after { content: "접기 ▴"; }
+.today-reservations__totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); text-align: center; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.today-reservations__totals > span + span { border-left: 1.5px solid #dcdad0; }
+.today-reservations__totals b { display: block; font-size: 25px; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.today-reservations__totals .is-main b { color: #702440; }
+.today-reservations__flavors { margin: 0 12px; padding: 6px 0 10px; border-top: 1.5px solid #dcdad0; list-style: none; }
+.today-reservations__row { display: grid; grid-template-columns: minmax(0, 1fr) 40px 36px 36px; align-items: center; padding: 3px 0; text-align: center; font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.today-reservations__row > :nth-child(2) { color: #702440; }
+.today-reservations__row > :first-child { text-align: left; }
+.today-reservations__head { font-size: 12px; font-weight: 600; }
+.today-reservations__head > :first-child { font-size: 16px; font-weight: 800; }
+.today-reservations__size > ul { margin: 0; padding: 0; list-style: none; }
+.today-reservations__size + .today-reservations__size { margin-top: 8px; padding-top: 6px; border-top: 1.5px solid #dcdad0; }
+.today-reservations__size[data-size="1"] .today-reservations__head > :first-child { color: #702440; }
+.today-reservations__row > .today-reservations__flavor {
+    margin-right: 3px; padding: 4px 7px; border-radius: 7px;
+    background: var(--cake-color, #d4c5ad); color: var(--cake-ink, #392d24);
+    font-size: 14px; font-weight: 700; letter-spacing: -.03em;
+}
+.today-reservations__flavor[data-flavor="초코딸기"] { text-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
+.today-reservations__empty { padding: 6px 0; color: #747467; font-size: 14px; }
+/* 제작현황이 목록 위로 올라가는 좁은 화면: 2호는 왼쪽, 1호는 오른쪽에 나란히 둔다 */
+@media (width < 888px) {
+    .today-reservations__flavors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
+    .today-reservations__row { grid-template-columns: minmax(0, 1fr) 60px 52px 52px; }
+    .today-reservations__size + .today-reservations__size { margin-top: 0; padding-top: 0; border-top: 0; }
+    .today-reservations__empty { grid-column: 1 / -1; }
 }

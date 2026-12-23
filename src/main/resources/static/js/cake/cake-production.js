@@ -120,6 +120,25 @@
         updateCardStocks(latestNeeds);
     }
 
+    // 제목 옆 합계: 제작 필요 수량(총·1호·2호)과 오늘 예약(미픽업·픽업·총). 1호와 2호를 합친 값이다.
+    function renderTotals(needs) {
+        const sum = (rows, field) => rows.reduce((total, need) => total + (Number(need[field]) || 0), 0);
+        const ofSize = size => needs.filter(need => Number(need.cakeSize) === size);
+        const reserved = sum(needs, 'totalReservationQuantity');
+        const notPickedUp = sum(needs, 'reservationQuantity');
+        const totals = {
+            'required': sum(needs, 'requiredQuantity'),
+            'required-one': sum(ofSize(1), 'requiredQuantity'),
+            'required-two': sum(ofSize(2), 'requiredQuantity'),
+            'reserved': reserved,
+            'picked-up': reserved - notPickedUp,
+            'not-picked-up': notPickedUp
+        };
+        for (const element of root.querySelectorAll('[data-total]')) {
+            element.textContent = String(totals[element.dataset.total]);
+        }
+    }
+
     // 2호에서 더 만들 것이 없는 맛을 한 줄로 모은다.
     function renderDoneFlavors(needs) {
         const doneFlavors = needs
@@ -159,6 +178,7 @@
         needsList.replaceChildren(fragment);
         needsOneList.replaceChildren(oneFragment);
         renderDoneFlavors(needs);
+        renderTotals(needs);
         needsOneGroup.hidden = !needs.some(need => Number(need.cakeSize) === 1 && need.todayReserved && need.requiredQuantity > 0);
         needsWarning.hidden = true;
     }

@@ -106,6 +106,18 @@
 
                 <div class="reservation-dashboard-layout">
                     <div class="reservation-dashboard-production">
+                        <!-- 오늘 예약: 평소에는 미픽업·픽업·총만, 누르면 맛별로 펼쳐진다. 제작현황이 받아 온 수량으로 reservation-stock-panel.js가 채운다 -->
+                        <details class="today-reservations" data-today-reservations>
+                            <summary>
+                                <span class="today-reservations__title">오늘 예약</span>
+                                <span class="today-reservations__totals">
+                                    <span class="is-main">미픽업 <b data-today-not-picked-up>-</b></span>
+                                    <span>픽업 <b data-today-picked-up>-</b></span>
+                                    <span>총 <b data-today-total>-</b></span>
+                                </span>
+                            </summary>
+                            <ul class="today-reservations__flavors" data-today-flavors></ul>
+                        </details>
                         <section id="reservation-stock-panel" class="reservation-stock-panel" data-stock-panel
                             aria-labelledby="reservation-stock-panel-title"
                             th:attr="data-needs-url=@{/cake-production/production-needs},data-produce-url=@{/cake-stocks/produce},data-cancel-url=@{/cake-stocks/produce-cancel}">
@@ -213,6 +225,9 @@
                 </div>
             </section>
         </main>
+
+        <!-- 예약 수정 창: 수정 버튼을 누르면 서버가 채운 edit-reservation.html 조각이 들어온다 -->
+        <dialog id="reservation-edit-dialog" class="christmas-edit-dialog" aria-label="예약 수정"></dialog>
 
         <!-- 공통 푸터 -->
         <footer th:replace="~{fragments/footer :: footer}"></footer>

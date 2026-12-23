@@ -276,15 +276,21 @@
 
 /* 케이크 버튼: 이름은 왼쪽 위, 오늘 총 예약 이름표는 오른쪽 위, 현재 재고는 오른쪽 아래 */
 .cake-production .cake-production-button > * { grid-area: 1 / 1 / 2 / -1; }
+/* 버튼 오른쪽 위 모서리에 붙은 탭. 버튼 안쪽 여백(24px)만큼 바깥으로 당겨 모서리에 맞춘다. */
 .cake-production .cake-production-reserved {
-    align-self: start; justify-self: end; margin: -6px -10px 0 0; padding: 5px 10px; border-radius: 99px;
-    background: #fffaf2; color: #292823; font-size: 18px; font-weight: 700; line-height: 1.2; white-space: nowrap;
+    align-self: start; justify-self: end; margin: -24px -24px 0 0; padding: 8px 14px 8px 13px; border-radius: 0 20px 0 14px;
+    background: #fffaf2; color: #292823; font-size: 14px; font-weight: 600; line-height: 1.2; white-space: nowrap;
 }
-.cake-production .cake-production-reserved b { font-size: 21px; font-weight: 800; font-variant-numeric: tabular-nums; }
-/* 좁은 화면: 버튼이 좁아 이름과 부딪히지 않도록 이름표를 왼쪽 아래로 내린다. */
+.cake-production .cake-production-reserved b { margin-left: 3px; font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+/* 맛 이름은 탭보다 아래에서 시작해 이름이 길거나 예약이 많아도 부딪히지 않는다. */
+.cake-production .cake-production-button .cake-production-flavor { margin-top: 18px; }
 @media (max-width: 960px) {
-    .cake-production .cake-production-reserved { align-self: end; justify-self: start; margin: 0 0 -4px -12px; padding: 5px 8px; font-size: 15px; }
-    .cake-production .cake-production-reserved b { font-size: 19px; }
+    .cake-production .cake-production-reserved { padding: 6px 12px; }
+    .cake-production .cake-production-reserved b { font-size: 20px; }
+    .cake-production .cake-production-button .cake-production-flavor { margin-top: 16px; }
+}
+@media (max-width: 600px) {
+    .cake-production .cake-production-reserved { margin: -18px -18px 0 0; border-top-right-radius: 16px; }
 }
 .cake-production .cake-production-stock {
     align-self: end; justify-self: end; font-size: 54px; font-weight: 800; line-height: 1;
@@ -323,3 +329,31 @@
 .cake-production .cake-production-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .cake-production .cake-production-title-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+
+/* ===== 제목 옆 합계: 항상 한 줄. 세로선으로 나누고 중요한 숫자(.is-main)만 버건디로 크게 ===== */
+.cake-production .cake-production-total-heading { display: flex; align-items: baseline; justify-content: flex-start; gap: 12px; white-space: nowrap; }
+.cake-production .cake-production-needs .cake-production-total-heading { margin-bottom: 5px; }
+.cake-production .cake-production-total-heading h2 { margin: 0; }
+.cake-production .cake-production-totals { display: flex; align-items: baseline; margin: 0; color: #292823; font-size: 14px; font-weight: 600; line-height: 1.25; letter-spacing: -.02em; }
+.cake-production .cake-production-totals span + span { margin-left: 8px; padding-left: 8px; border-left: 1.5px solid #dcdad0; }
+.cake-production .cake-production-totals b { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.cake-production .cake-production-totals .is-main { font-size: 16px; }
+.cake-production .cake-production-totals .is-main b { color: #702440; font-size: 23px; }
+@media (max-width: 960px) {
+    .cake-production .cake-production-total-heading { gap: 9px; }
+    .cake-production .cake-production-total-heading h2 { font-size: 18px; }
+    .cake-production .cake-production-totals { font-size: 13px; letter-spacing: -.04em; }
+    .cake-production .cake-production-totals span + span { margin-left: 6px; padding-left: 6px; }
+    .cake-production .cake-production-totals b { font-size: 16px; }
+    .cake-production .cake-production-totals .is-main { font-size: 14px; }
+    .cake-production .cake-production-totals .is-main b { font-size: 21px; }
+}
+@media (max-width: 800px) {
+    .cake-production .cake-production-total-heading { gap: 8px; }
+    .cake-production .cake-production-total-heading h2 { font-size: 17px; }
+    .cake-production .cake-production-totals { font-size: 12px; }
+    .cake-production .cake-production-totals span + span { margin-left: 5px; padding-left: 5px; }
+    .cake-production .cake-production-totals b { font-size: 15px; }
+    .cake-production .cake-production-totals .is-main { font-size: 13px; }
+    .cake-production .cake-production-totals .is-main b { font-size: 20px; }
+}

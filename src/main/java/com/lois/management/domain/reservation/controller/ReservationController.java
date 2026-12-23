@@ -480,19 +480,17 @@ public class ReservationController {
         return "redirect:/reservations";
     }
 
-    @GetMapping("/{id}/edit") //케이크 예약(id) 수정 버튼 - 수정 폼으로 이동
+    @GetMapping("/{id}/edit") //케이크 예약(id) 수정 버튼 - 대시보드 수정 창
     public String editReservation(@PathVariable("id") Long id, Model model) {
-        Reservation reservation = reservationService.findById(id);
-        log.debug("수정 폼 날짜 resDate={}", reservation.getResDate());
-
-        model.addAttribute("reservation", reservation);
-        return "cake/reservation/edit-reservation";
+        model.addAttribute("r", reservationService.findById(id));
+        model.addAttribute("cakes", reservationService.findAllCakeFlavor());
+        return "cake/reservation/edit-reservation :: reservationEdit";
     }
 
-    @PatchMapping("/{id}") //케이크 예약(id) 수정 DB 업데이트
-    public String update(@PathVariable("id") Long id, @ModelAttribute Reservation reservation) {
+    @PatchMapping("/{id}") //케이크 예약(id) 수정 DB 업데이트 - 창을 닫고 목록을 다시 불러오는 일은 화면(JS)이 한다
+    public ResponseEntity<Void> update(@PathVariable("id") Long id, @ModelAttribute Reservation reservation) {
         reservationService.update(id, reservation);
-        return "redirect:/reservations#row-" + id;
+        return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/{id}/pickup-toggle") // 픽업 상태 토글
