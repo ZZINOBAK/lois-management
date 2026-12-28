@@ -21,30 +21,35 @@
         <div th:text="${#temporals.format(r.resTime, 'HH:mm')}"></div><!-- 픽업시간 -->
         <span class="reservation-flavor ellipsis" th:text="${r.cakeFlavor}"></span>
         <div th:text="${r.cakeSize + '호'}"></div><!-- 케이크 사이즈 -->
-        <div><!-- 결제 여부 -->
-            <b class="paid-mark" th:classappend="${r.paid} ? '' : ' is-unpaid'" th:text="${r.paid} ? '결O' : '결X'"></b>
-        </div>
         <div><!-- 예약 상태 -->
             <span class="reservation-status" data-pickup-label th:text="${r.status == 'PICKED_UP' ? '픽업 완료' : (r.status == 'RESERVED' ? (productionReadyIds != null and #lists.contains(productionReadyIds, r.id) ? '제작 완료' : '제작 필요') : (r.status == 'WAITING' ? '대기' : '-'))}"></span>
         </div>
-        <div class="pickup-cell"><!-- 픽업·취소 버튼: 픽업할 수 없는 상태(대기 등)에는 없음. production-ready-btn은 제작 완료 여부 표시용 -->
+        <div class="pickup-cell"><!-- 결제 확인·취소 버튼: 결제 여부는 이 버튼을 눌러야 보인다. 픽업할 수 없는 상태(대기 등)에는 없음. production-ready-btn은 제작 완료 여부 표시용 -->
             <button type="button" class="btn pickup-btn" data-reservation-pickup
                     th:if="${r.status == 'RESERVED' or r.status == 'PICKED_UP'}"
                     th:classappend="${r.status == 'PICKED_UP' ? 'picked-btn' : (productionReadyIds != null and #lists.contains(productionReadyIds, r.id) ? 'production-ready-btn' : '')}"
                     th:attr="data-pickup-url=@{/api/reservations/pickup/{id}(id=${r.id})}, data-cancel-url=@{/api/reservations/pickup-cancel/{id}(id=${r.id})}">
-                <span data-pickup-action th:text="${r.status == 'PICKED_UP'} ? '취소' : '픽업'"></span>
+                <span data-pickup-action th:text="${r.status == 'PICKED_UP'} ? '취소' : '결제 확인'"></span>
             </button>
         </div>
 
-        <div class="phone" th:text="${r.contactSuffix}"></div><!-- 뒤 4자리 -->
+        <div class="phone"><!-- 뒤 4자리. "방금 확인"은 결제 확인 창을 마지막으로 열어 본 예약에만 reservation-pickup.js가 표시한다 -->
+            <div th:text="${r.contactSuffix}"></div>
+            <small class="last-checked" data-last-checked hidden>방금 확인</small>
+        </div>
     </div>
     <!-- 상세 행 -->
     <div class="detail-row hidden"
-         th:id="'detail-' + ${r.id}">
+         th:id="'detail-' + ${r.id}"
+         data-pickup-info
+         th:attr="data-summary=|${r.resTime != null ? #temporals.format(r.resTime, 'HH:mm') : ''} · ${r.cakeFlavor} · ${r.cakeSize}호|,
+                  data-contact=${r.contact}, data-note=${r.note}, data-paid=${r.paid == true}">
         <div><b>예약 날짜:</b> <span th:text="${#temporals.format(r.resDate, 'yyyy-MM-dd')}"></span></div>
         <div><b>전체 연락처:</b> <span th:text="${r.contact}"></span></div>
-        <div><b>요청사항:</b> <span th:text="${r.note}"></span></div>
+        <div><b>메모:</b> <span th:text="${r.note}"></span></div>
         <div><b>초:</b> <span th:text="${r.candles}"></span></div>
+        <!-- 픽업 전(RESERVED)에는 결제 확인 버튼을 누르도록 결제를 숨긴다 -->
+        <div data-detail-paid th:hidden="${r.status == 'RESERVED'}"><b>결제:</b> <span th:text="${r.paid} ? 'O' : 'X'"></span></div>
         <div data-pickup-time th:if="${r.status == 'PICKED_UP' and r.pickedUpAt != null}"><b>픽업시간:</b> <span th:text="${r.pickedUpAt}"></span></div>
         <div><b>생성일:</b> <span th:text="${r.createdAt}"></span></div>
         <div class="actions"><!-- 수정/삭제 버튼 -->

@@ -10,7 +10,7 @@ function fixedDate(now) {
         static now() { return now.getTime(); }
     };
 }
-function page({ status = 'RESERVED', response = 204, token = async () => 'token', fetcher, reason = 'MISTAKE', autoSelect = true, cakeSize = '2', resDate, resTime, ready = false, now } = {}) {
+function page({ status = 'RESERVED', response = 204, token = async () => 'token', fetcher, reason = 'MISTAKE', autoSelect = true, cakeSize = '2', resDate, resTime, ready = false, now, pickupChoice = 'confirm', info = {} } = {}) {
     let click;
     let settle;
     const card = { dataset: { readyReservationIds: "" } };
@@ -26,7 +26,26 @@ function page({ status = 'RESERVED', response = 204, token = async () => 'token'
     };
     const summary = { classList: classes() };
     const button = { disabled: false, dataset: { pickupUrl: '/api/reservations/pickup/7', cancelUrl: '/api/reservations/pickup-cancel/7' }, classList: classes(ready ? ['production-ready-btn'] : []), closest: () => row, querySelector: () => label };
-    const row = { dataset: { reservationId: '7', status, cakeSize, ...(resDate ? { resDate } : {}), ...(resTime ? { resTime } : {}) }, querySelector: s => s === '[data-pickup-label]' ? label : s === '[data-reservation-pickup]' ? button : s === '[data-reservation-summary]' ? summary : null };
+    const row = { dataset: { reservationId: '7', status, cakeSize, ...(resDate ? { resDate } : {}), ...(resTime ? { resTime } : {}) }, querySelector: s => s === '[data-pickup-label]' ? label : s === '[data-reservation-pickup]' ? button : s === '[data-reservation-summary]' ? summary : s === '[data-pickup-info]' ? pickupInfo : s === '[data-detail-paid]' ? detailPaid : s === '[data-last-checked]' ? lastChecked : null };
+    const pickupInfo = { dataset: { summary: '11:00 · 딸기 · 2호', contact: '010-0000-0571', note: '', paid: 'true', ...info } };
+    const lastChecked = { hidden: true };
+    const detailPaid = { hidden: status === 'RESERVED' };
+    // 결제 확인·픽업 창
+    const pickupListeners = new Map();
+    const pickupParts = Object.fromEntries(['title', 'contact', 'memo', 'note', 'paid'].map(name => [name, { hidden: false, textContent: '', classList: classes() }]));
+    const pickupButtons = [{ disabled: false }, { disabled: false }];
+    const pickupDialog = {
+        open: false,
+        querySelector: selector => pickupParts[selector.slice('[data-pickup-dialog-'.length, -1)],
+        querySelectorAll: () => pickupButtons,
+        addEventListener: (name, fn) => { pickupListeners.set(name, fn); },
+        removeEventListener: (name, fn) => { if (pickupListeners.get(name) === fn) pickupListeners.delete(name); },
+        showModal() { this.open = true; if (pickupChoice) queueMicrotask(() => press(pickupChoice)); },
+        close() { this.open = false; pickupListeners.get('close')?.(); }
+    };
+    function press(action) {
+        pickupListeners.get('click')?.({ target: { closest: selector => selector === '[data-pickup-' + action + ']' ? {} : null } });
+    }
     const listeners = new Map();
     const options = ['MISTAKE', 'RETURNED'].map(reason => ({ dataset: { cancelReason: reason }, disabled: false }));
     const dismiss = { disabled: false };
@@ -44,14 +63,14 @@ function page({ status = 'RESERVED', response = 204, token = async () => 'token'
     }
     let renderedRow = row;
     vm.runInNewContext(source, {
-        document: { addEventListener: (name, fn) => { if (name === 'click') click = fn; if (name === 'htmx:afterSettle') settle = fn; }, querySelector: selector => selector === '[data-ready-reservation-ids]' ? card : selector === '[data-pickup-cancel-dialog]' ? dialog : feedback, querySelectorAll: () => [renderedRow], getElementById: () => renderedRow },
+        document: { addEventListener: (name, fn) => { if (name === 'click') click = fn; if (name === 'htmx:afterSettle') settle = fn; }, querySelector: selector => selector === '[data-ready-reservation-ids]' ? card : selector === '[data-pickup-cancel-dialog]' ? dialog : selector === '[data-pickup-dialog]' ? pickupDialog : feedback, querySelectorAll: () => [renderedRow], getElementById: () => renderedRow },
         URLSearchParams,
         ...(now ? { Date: fixedDate(now) } : {}),
         setTimeout: fn => { timer = fn; return 1; }, clearTimeout: () => { timer = null; }, setInterval: fn => { interval = fn; return 2; },
-        window: { confirm: () => true, htmx: { trigger: (target, event) => refreshes.push(event) } }, ensureToken: token, clearToken() {},
+        window: { htmx: { trigger: (target, event) => refreshes.push(event) } }, ensureToken: token, clearToken() {},
         fetch: async (...args) => { calls.push(args); return fetcher ? fetcher() : { status: response, headers: { get: () => 'completed' } }; }
     });
-    return { click: () => click({ target: { closest: () => button } }), replace: newRow => { renderedRow = newRow; }, settle: ids => { card.dataset.readyReservationIds = ids; settle({ detail: { elt: { matches: () => true } } }); }, calls, refreshes, row, button, summary, feedback, label, dialog, options, choose, expire: () => timer?.(), tick: () => interval?.() };
+    return { click: () => click({ target: { closest: () => button } }), replace: newRow => { renderedRow = newRow; }, settle: ids => { card.dataset.readyReservationIds = ids; settle({ detail: { elt: { matches: () => true } } }); }, calls, refreshes, row, button, summary, feedback, label, dialog, options, choose, pickupDialog, pickupParts, pickupButtons, detailPaid, lastChecked, press, lateClose: () => pickupListeners.get('close')?.(), expire: () => timer?.(), tick: () => interval?.() };
 }
 test('RESERVED requests pickup and updates only after 204', async () => {
     const p = page(); await p.click();
@@ -59,6 +78,106 @@ test('RESERVED requests pickup and updates only after 204', async () => {
     assert.equal(p.calls[0][1].headers.Authorization, 'Bearer token');
     assert.equal(p.row.dataset.status, 'PICKED_UP');
     assert.equal(p.label.textContent, '픽업 완료');
+});
+test('결제확인_클릭시_창만_뜨고_픽업_요청은_보내지_않는다', async () => {
+    // given
+    const p = page({ pickupChoice: null });
+    // when
+    p.click(); await new Promise(setImmediate);
+    // then
+    assert.equal(p.pickupDialog.open, true);
+    assert.equal(p.calls.length, 0);
+});
+test('창에서_픽업완료_클릭시_요청을_한_번_보내고_창을_닫는다', async () => {
+    // given
+    const p = page({ pickupChoice: null });
+    const pending = p.click();
+    // when
+    p.press('confirm'); p.press('confirm'); await pending;
+    // then
+    assert.equal(p.calls.length, 1);
+    assert.equal(p.row.dataset.status, 'PICKED_UP');
+    assert.equal(p.detailPaid.hidden, false);
+    assert.equal(p.pickupDialog.open, false);
+});
+test('창닫기_클릭시_요청_없이_바로_닫히고_방금확인을_표시한다', async () => {
+    // given
+    const p = page({ pickupChoice: null });
+    const pending = p.click();
+    // when
+    p.press('dismiss'); await pending;
+    // then
+    assert.equal(p.calls.length, 0);
+    assert.equal(p.row.dataset.status, 'RESERVED');
+    assert.equal(p.pickupDialog.open, false);
+    assert.equal(p.button.disabled, false);
+    assert.equal(p.lastChecked.hidden, false);
+});
+test('픽업완료시_방금확인_표시가_사라진다', async () => {
+    // given
+    const p = page();
+    // when
+    await p.click();
+    // then
+    assert.equal(p.lastChecked.hidden, true);
+});
+test('목록이_다시_그려져도_방금확인_표시를_유지한다', async () => {
+    // given
+    const p = page({ pickupChoice: 'dismiss' }); await p.click();
+    const redrawn = page(); p.replace(redrawn.row);
+    // when
+    p.settle('');
+    // then
+    assert.equal(redrawn.lastChecked.hidden, false);
+});
+test('방금_열어본_예약이_아니면_방금확인을_표시하지_않는다', async () => {
+    // given
+    const p = page({ pickupChoice: 'dismiss' }); await p.click();
+    // when
+    const other = page(); other.row.dataset.reservationId = '8'; p.replace(other.row);
+    p.settle('');
+    // then
+    assert.equal(other.lastChecked.hidden, true);
+});
+test('메모가_없고_미결제면_메모를_숨기고_결제X를_표시한다', async () => {
+    // given
+    const p = page({ pickupChoice: null, info: { note: '  ', paid: 'false' } });
+    // when
+    p.click();
+    // then
+    assert.equal(p.pickupParts.memo.hidden, true);
+    assert.equal(p.pickupParts.paid.textContent, '결 X');
+    assert.equal(p.pickupParts.paid.classList.contains('is-unpaid'), true);
+});
+test('메모가_있고_결제했으면_메모와_결제O를_표시한다', async () => {
+    // given
+    const p = page({ pickupChoice: null, info: { note: '문구 초콜릿' } });
+    // when
+    p.click();
+    // then
+    assert.equal(p.pickupParts.title.textContent, '11:00 · 딸기 · 2호');
+    assert.equal(p.pickupParts.contact.textContent, '010-0000-0571');
+    assert.equal(p.pickupParts.memo.hidden, false);
+    assert.equal(p.pickupParts.note.textContent, '문구 초콜릿');
+    assert.equal(p.pickupParts.paid.textContent, '결 O');
+});
+test('창이_다시_열린_뒤_늦은_닫힘_알림이_와도_창을_유지한다', async () => {
+    // given
+    const p = page({ pickupChoice: null });
+    p.click();
+    // when
+    p.lateClose(); await new Promise(setImmediate);
+    // then
+    assert.equal(p.pickupDialog.open, true);
+});
+test('픽업취소시_상세행의_결제를_다시_숨긴다', async () => {
+    // given
+    const p = page({ status: 'PICKED_UP' });
+    assert.equal(p.detailPaid.hidden, false);
+    // when
+    await p.click();
+    // then
+    assert.equal(p.detailPaid.hidden, true);
 });
 test('PICKED_UP requests cancellation', async () => {
     const p = page({ status: 'PICKED_UP' }); await p.click();
@@ -86,7 +205,7 @@ test('network error preserves row and reports uncertain outcome', async () => {
 test('response updates the row replaced by search while request was pending', async () => {
     let release; const response = new Promise(resolve => { release = resolve; });
     const p = page({ fetcher: () => response });
-    const first = p.click(); await Promise.resolve();
+    const first = p.click(); await new Promise(setImmediate);
     const replacement = page(); p.replace(replacement.row);
     release({ status: 204, headers: { get: () => 'completed' } }); await first;
     assert.equal(replacement.row.dataset.status, 'PICKED_UP');

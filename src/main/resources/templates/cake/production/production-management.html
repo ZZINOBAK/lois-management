@@ -115,8 +115,13 @@
                     <span>픽업 <b data-total="picked-up" th:text="${total - waiting}">0</b>건</span>
                     <span>총 <b data-total="reserved" th:text="${total}">0</b>건</span>
                 </p>
+                <!-- 목록만 골라 본다. 건수와 제작 호수 선택은 바뀌지 않는다. -->
+                <span class="cake-production-view-toggle" role="group" aria-label="오늘 예약 목록 보기 선택">
+                    <button type="button" class="cake-production-view-option" data-reservation-view="all" aria-pressed="true">전체</button>
+                    <button type="button" class="cake-production-view-option" data-reservation-view="1" aria-pressed="false">1호</button>
+                </span>
             </div>
-            <div class="cake-production-reservation-scroll" tabindex="0" role="region" aria-label="오늘 예약 목록">
+            <div class="cake-production-reservation-scroll" data-reservation-list tabindex="0" role="region" aria-label="오늘 예약 목록">
             <table class="cake-production-reservation-table" th:fragment="reservationTable" data-production-reservation-table>
                 <thead>
                 <tr><th scope="col">연번</th><th scope="col">시간</th><th scope="col">맛</th><th scope="col" class="cake-production-size-column"><span class="cake-production-sr-only">호수</span></th><th scope="col">상태</th></tr>
@@ -139,6 +144,7 @@
                 </tr>
                 </tbody>
             </table>
+            <p class="cake-production-view-empty" data-reservation-view-empty hidden>오늘 1호 예약이 없습니다.</p>
             </div>
             </section>
 

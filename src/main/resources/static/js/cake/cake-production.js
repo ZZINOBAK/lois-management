@@ -11,6 +11,8 @@
     const sizeButtons = [...root.querySelectorAll('[data-production-size]')];
     // 선택된 제작 호수. 새로고침 시 항상 2호로 시작한다.
     let selectedSize = '2';
+    // 오늘 예약 목록 보기: 'all'(전체) 또는 '1'(1호만). 새로고침 시 항상 전체로 시작한다.
+    let reservationView = 'all';
     let latestNeeds = [];
     let pending = false;
     let sseRefreshQueued = false;
@@ -120,6 +122,18 @@
         updateCardStocks(latestNeeds);
     }
 
+    // 1호만 볼 때 나머지 줄은 CSS로 숨기기만 한다. (제작 상태는 전체 줄로 계산해야 하므로 지우지 않는다)
+    function renderReservationView() {
+        const onlySizeOne = reservationView === '1';
+        for (const button of root.querySelectorAll('[data-reservation-view]')) {
+            button.setAttribute('aria-pressed', String(button.dataset.reservationView === reservationView));
+        }
+        root.querySelector('[data-reservation-list]').classList.toggle('is-size-one-only', onlySizeOne);
+        const hasSizeOne = [...root.querySelectorAll('[data-production-reservation]')]
+            .some(row => Number(row.dataset.cakeSize) === 1);
+        root.querySelector('[data-reservation-view-empty]').hidden = !onlySizeOne || hasSizeOne;
+    }
+
     // 제목 옆 합계: 제작 필요 수량(총·1호·2호)과 오늘 예약(미픽업·픽업·총). 1호와 2호를 합친 값이다.
     function renderTotals(needs) {
         const sum = (rows, field) => rows.reduce((total, need) => total + (Number(need[field]) || 0), 0);
@@ -195,6 +209,8 @@
         root.querySelector('[data-production-reservation-table]').replaceWith(table);
         // 새 표는 완료된 예약도 '제작 필요'로 오므로, 색이 깜빡이지 않게 알고 있는 재고로 바로 맞춘다.
         updateReservationReadiness(latestNeeds);
+        // 표가 바뀌면 1호 예약 유무가 달라질 수 있다.
+        if (reservationView === '1') renderReservationView();
     }
 
     // 실시간 변경 알림 시 예약 표를 교체한 뒤 수량과 제작 상태를 다시 계산한다.
@@ -214,6 +230,14 @@
     document.addEventListener('sse:changed', refreshFromSse);
 
     root.addEventListener('click', async event => {
+        const viewButton = event.target.closest('[data-reservation-view]');
+        if (viewButton?.dataset.reservationView) {
+            if (viewButton.dataset.reservationView === reservationView) return;
+            reservationView = viewButton.dataset.reservationView;
+            renderReservationView();
+            root.querySelector('[data-reservation-list]').scrollTop = 0;
+            return;
+        }
         const sizeButton = event.target.closest('[data-production-size]');
         if (sizeButton?.dataset.productionSize) {
             // 처리 중에는 호수를 바꾸지 않는다. (요청 호수와 화면 호수가 어긋나지 않도록)
