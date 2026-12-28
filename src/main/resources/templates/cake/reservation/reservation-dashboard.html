@@ -268,12 +268,11 @@
         <p class="pickup-dialog__paid" data-pickup-dialog-paid></p>
         <h2 id="pickup-dialog-title" data-pickup-dialog-title tabindex="-1" autofocus></h2>
         <p class="pickup-dialog__contact" data-pickup-dialog-contact></p>
-        <p class="pickup-dialog__memo" data-pickup-dialog-memo hidden><b>메모</b><span data-pickup-dialog-note></span></p>
-        <button type="button" class="pickup-dialog__confirm" data-pickup-confirm>
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-            픽업 완료
-        </button>
-        <button type="button" class="pickup-dialog__close" data-pickup-dismiss>창 닫기</button>
+        <p class="pickup-dialog__memo" data-pickup-dialog-memo hidden><b>메모:</b> <span data-pickup-dialog-note></span></p>
+        <div class="pickup-dialog__actions">
+            <button type="button" class="pickup-dialog__close" data-pickup-dismiss>닫기</button>
+            <button type="button" class="pickup-dialog__confirm" data-pickup-confirm>픽업 완료</button>
+        </div>
     </dialog>
     <!-- 픽업 취소 모달 -->
     <dialog class="pickup-cancel-dialog" data-pickup-cancel-dialog aria-labelledby="pickup-cancel-title">

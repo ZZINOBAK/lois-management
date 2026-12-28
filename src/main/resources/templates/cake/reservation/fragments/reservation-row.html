@@ -42,7 +42,7 @@
     <div class="detail-row hidden"
          th:id="'detail-' + ${r.id}"
          data-pickup-info
-         th:attr="data-summary=|${r.resTime != null ? #temporals.format(r.resTime, 'HH:mm') : ''} · ${r.cakeFlavor} · ${r.cakeSize}호|,
+         th:attr="data-summary=|${r.resTime != null ? #temporals.format(r.resTime, 'HH:mm') : ''} ${r.cakeFlavor} ${r.cakeSize}호|,
                   data-contact=${r.contact}, data-note=${r.note}, data-paid=${r.paid == true}">
         <div><b>예약 날짜:</b> <span th:text="${#temporals.format(r.resDate, 'yyyy-MM-dd')}"></span></div>
         <div><b>전체 연락처:</b> <span th:text="${r.contact}"></span></div>
