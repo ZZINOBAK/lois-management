@@ -70,6 +70,7 @@ CREATE TABLE `reservations` (
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   `picked_up_at` datetime DEFAULT NULL,
+  `deleted_at` datetime DEFAULT NULL,
   `contact_suffix` varchar(4) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '전화번호 뒷자리 4자리',
   PRIMARY KEY (`id`),
   KEY `idx_res_date_time` (`res_date`,`res_time`),

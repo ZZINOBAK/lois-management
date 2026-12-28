@@ -41,6 +41,8 @@ public interface ReservationMapper {
 
     int updateStatus(@Param("id") Long id, @Param("status")String reserved);
 
+    void softDelete(Long id);
+
     void delete(Long id);
 
     void sortByPickUpTime();

@@ -1,48 +1,46 @@
 package com.lois.management.domain.reservation.service;
 
-import com.lois.management.domain.reservation.Reservation;
 import com.lois.management.domain.cake.CakeMovement;
+import com.lois.management.domain.cake.mapper.CakeMovementMapper;
+import com.lois.management.domain.cake.mapper.CakeStockMapper;
+import com.lois.management.domain.reservation.Reservation;
+import com.lois.management.domain.reservation.dto.ReservationCountDto;
 import com.lois.management.domain.reservation.dto.ReservationCreateReq;
 import com.lois.management.domain.reservation.mapper.ReservationMapper;
-import com.lois.management.domain.cake.mapper.CakeStockMapper;
-import com.lois.management.domain.cake.mapper.CakeMovementMapper;
-import org.apache.ibatis.builder.xml.XMLMapperBuilder;
-import org.apache.ibatis.session.Configuration;
-import org.springframework.web.server.ResponseStatusException;
-import org.springframework.http.HttpStatus;
-import java.io.InputStream;
-import java.util.Map;
-import java.util.UUID;
 import com.lois.management.domain.reservation.mapper.ReservationPolicyMapper;
 import com.lois.management.domain.reservation.service.limiter.ReservationLimiter;
-import com.lois.management.domain.reservation.dto.ReservationCountDto;
+import org.apache.ibatis.builder.xml.XMLMapperBuilder;
+import org.apache.ibatis.session.Configuration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.aop.framework.ProxyFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.AnnotationTransactionAttributeSource;
 import org.springframework.transaction.interceptor.TransactionInterceptor;
 import org.springframework.transaction.support.AbstractPlatformTransactionManager;
 import org.springframework.transaction.support.DefaultTransactionStatus;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.web.server.ResponseStatusException;
 
+import java.io.InputStream;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.Map;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.*;
-import static org.mockito.Mockito.verify;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)   // Mockito랑 JUnit5 연결
 class ReservationsServiceTest {
@@ -846,7 +844,7 @@ class ReservationsServiceTest {
         reservationService.deleteChristmas(7L);
 
         // then
-        verify(reservationMapper).delete(7L);
+        verify(reservationMapper).softDelete(7L);
     }
 
     @Test

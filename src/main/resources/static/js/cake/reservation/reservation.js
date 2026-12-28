@@ -234,7 +234,15 @@ document.body.addEventListener('htmx:responseError', (e) => {
         return
     }
     const form = e.detail.elt?.closest('.christmas-edit')
-    if (!form) return
+    if (!form) {
+        if (String(e.detail.requestConfig?.verb || '').toLowerCase() === 'delete') {
+            const status = e.detail.xhr.status
+            alert(status === 409 ? '픽업 취소 후 삭제할 수 있어요.' :
+                  status === 404 ? '이미 삭제된 예약이에요.' :
+                  '삭제하지 못했어요. 잠시 후 다시 시도해 주세요.')
+        }
+        return
+    }
     const message = form.querySelector('[data-christmas-edit-error]')
     const status = e.detail.xhr.status
     const deleting = String(e.detail.requestConfig?.verb || '').toLowerCase() === 'delete'

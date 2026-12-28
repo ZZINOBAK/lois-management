@@ -247,8 +247,17 @@ public class ReservationService {
 
     }
 
+
     public void delete(Long id) {
-        reservationMapper.delete(id);
+        Reservation reservation = reservationMapper.findById(id);
+        if (reservation == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "예약을 찾을 수 없습니다.");
+        }
+        if ("PICKED_UP".equals(reservation.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "픽업 취소 후 삭제할 수 있어요.");
+        }
+
+        reservationMapper.softDelete(id);
     }
 
     public void sortByPickUpTime() {
@@ -469,13 +478,6 @@ public class ReservationService {
 
     // 크리스마스 수정 창 삭제: 픽업완료 예약은 픽업 이력이 남아 있어 삭제하지 않는다.
     public void deleteChristmas(Long id) {
-        Reservation reservation = reservationMapper.findById(id);
-        if (reservation == null) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "예약을 찾을 수 없습니다.");
-        }
-        if ("PICKED_UP".equals(reservation.getStatus())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "픽업 취소 후 삭제할 수 있어요.");
-        }
         delete(id);
     }
 
