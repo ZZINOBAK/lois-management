@@ -357,3 +357,33 @@
     .cake-production .cake-production-totals .is-main { font-size: 13px; }
     .cake-production .cake-production-totals .is-main b { font-size: 20px; }
 }
+
+/* ===== 오늘 예약 목록 보기 선택(전체·1호): 제목 줄 오른쪽 끝. 버튼 자리만큼 건수 글씨를 줄여 한 줄을 지킨다 ===== */
+.cake-production .cake-production-view-toggle { display: inline-flex; flex: none; align-self: center; margin-left: auto; padding: 3px; border-radius: 20px; background: #eae9e0; }
+.cake-production .cake-production-view-option {
+    min-height: 21px; padding: 0 12px; border: 0; border-radius: 17px;
+    background: transparent; color: #5b5d49; font: inherit; font-size: 14px; font-weight: 700; white-space: nowrap;
+    cursor: pointer; touch-action: manipulation;
+}
+.cake-production .cake-production-view-option[aria-pressed="true"] { background: #5b5d49; color: #fff; }
+.cake-production .cake-production-view-option:focus-visible { outline: 2px solid #356346; outline-offset: 2px; }
+.cake-production .is-size-one-only .cake-production-reservation-table tbody tr:not([data-cake-size="1"]) { display: none; }
+.cake-production .cake-production-view-empty { margin: 0; padding: 36px 8px; text-align: center; color: #747467; font-size: 20px; }
+.cake-production .cake-production-view-empty[hidden] { display: none; }
+.cake-production .cake-production-reservations-heading { gap: 8px; }
+.cake-production .cake-production-reservations-heading .cake-production-totals { font-size: 12.5px; letter-spacing: -.04em; }
+.cake-production .cake-production-reservations-heading .cake-production-totals span + span { margin-left: 5px; padding-left: 5px; }
+.cake-production .cake-production-reservations-heading .cake-production-totals b { font-size: 16px; }
+.cake-production .cake-production-reservations-heading .cake-production-totals .is-main { font-size: 14px; }
+.cake-production .cake-production-reservations-heading .cake-production-totals .is-main b { font-size: 21px; }
+@media (max-width: 960px) {
+    .cake-production .cake-production-reservations-heading { gap: 5px; }
+    .cake-production .cake-production-reservations-heading h2 { font-size: 16px; }
+    .cake-production .cake-production-reservations-heading .cake-production-totals { font-size: 11px; letter-spacing: -.06em; }
+    .cake-production .cake-production-reservations-heading .cake-production-totals span + span { margin-left: 3px; padding-left: 3px; }
+    .cake-production .cake-production-reservations-heading .cake-production-totals b { font-size: 14px; }
+    .cake-production .cake-production-reservations-heading .cake-production-totals .is-main { font-size: 12px; }
+    .cake-production .cake-production-reservations-heading .cake-production-totals .is-main b { font-size: 18px; }
+    .cake-production .cake-production-view-toggle { padding: 2px; }
+    .cake-production .cake-production-view-option { padding: 0 7px; font-size: 13px; }
+}
