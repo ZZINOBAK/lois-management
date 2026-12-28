@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ko">
+<body>
+
+<!-- 삭제된 예약 창 내용: reservation-dashboard.html의 deleted-reservations-dialog 안에 들어간다 -->
+<th:block th:fragment="deletedReservations">
+    <div class="deleted-dialog__head">
+        <h2 id="deleted-dialog-title" tabindex="-1" autofocus>삭제된 예약</h2>
+        <button type="button" class="deleted-dialog__btn" data-deleted-close>닫기</button>
+    </div>
+
+    <p th:if="${#lists.isEmpty(reservations)}" class="deleted-dialog__empty">삭제된 예약이 없습니다.</p>
+
+    <th:block th:unless="${#lists.isEmpty(reservations)}">
+        <!-- 창 크기는 고정이고 이 목록만 스크롤된다 -->
+        <div class="deleted-dialog__list">
+            <div class="deleted-dialog__grid deleted-dialog__thead">
+                <span>삭제일시</span>
+                <span>예약일시</span>
+                <span>맛</span>
+                <span>호수</span>
+                <span>뒤 4자리</span>
+                <span>복구</span>
+            </div>
+            <div th:each="r : ${reservations}" class="deleted-dialog__grid deleted-dialog__row">
+                <span th:text="${#temporals.format(r.deletedAt, 'MM/dd HH:mm')}"></span>
+                <span th:text="|${#temporals.format(r.resDate, 'MM/dd')} ${#temporals.format(r.resTime, 'HH:mm')}|"></span>
+                <span th:text="${r.cakeFlavor}"></span>
+                <span th:text="${r.cakeSize}"></span>
+                <span th:text="${r.contactSuffix}"></span>
+                <span th:if="${r.resDate.isBefore(today)}" class="deleted-dialog__past">지난 예약</span>
+                <!-- 복구 기능을 만들 때까지 누를 수 없게 둔다 -->
+                <span th:unless="${r.resDate.isBefore(today)}">
+                    <button type="button" class="deleted-dialog__btn" disabled>복구</button>
+                </span>
+                <!-- 둘째 줄: 상세 -->
+                <div class="deleted-dialog__detail">
+                    <span th:text="${r.contact}"></span>
+                    <span th:text="${r.paid} ? '결제 O' : '결제 X'"></span>
+                    <span th:unless="${#strings.isEmpty(#strings.trim(r.note))}" th:text="|메모: ${r.note}|"></span>
+                    <span th:text="|생성일 ${#temporals.format(r.createdAt, 'MM/dd HH:mm')}|"></span>
+                </div>
+            </div>
+        </div>
+
+        <nav th:if="${reservationPageReq.totalPage > 1}" th:with="p=${reservationPageReq}"
+             class="deleted-dialog__pages" aria-label="삭제된 예약 페이지"
+             hx-target="#deleted-reservations-dialog" hx-swap="innerHTML">
+            <button type="button" th:if="${p.page > 1}"
+                    th:attr="hx-get=@{/reservations/deleted(page=${p.page - 1})}">이전</button>
+            <button type="button" th:each="no : ${#numbers.sequence(p.startPage, p.endPage, 1)}" th:text="${no}"
+                    th:attr="hx-get=@{/reservations/deleted(page=${no})},aria-current=${no == p.page ? 'page' : null}"></button>
+            <button type="button" th:if="${p.page < p.totalPage}"
+                    th:attr="hx-get=@{/reservations/deleted(page=${p.page + 1})}">다음</button>
+        </nav>
+    </th:block>
+</th:block>
+
+</body>
+</html>

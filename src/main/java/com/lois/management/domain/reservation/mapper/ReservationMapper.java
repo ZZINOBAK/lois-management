@@ -43,6 +43,11 @@ public interface ReservationMapper {
 
     void softDelete(Long id);
 
+    // 삭제된 예약 목록 (최근에 삭제한 순서, 한 페이지)
+    List<Reservation> findDeleted(ReservationPageReq pageRequest);
+
+    int countDeleted();
+
     void delete(Long id);
 
     void sortByPickUpTime();

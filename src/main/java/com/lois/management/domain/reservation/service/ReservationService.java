@@ -28,6 +28,7 @@ public class ReservationService {
     // 크리스마스 그래프 시간 범위
     private static final int CHRISTMAS_FIRST_HOUR = 9;
     private static final int CHRISTMAS_LAST_HOUR = 19;
+    private static final int DELETED_PAGE_SIZE = 10;
 
     private final ReservationMapper reservationMapper;
     private final CakeStockMapper cakeStockMapper;
@@ -108,6 +109,13 @@ public class ReservationService {
         pageRequest.setTotalCount(reservationMapper.countAll());
         pageRequest.calculate();
         return reservationMapper.findAll(pageRequest);
+    }
+
+    public List<Reservation> findDeleted(ReservationPageReq pageRequest) {
+        pageRequest.setSize(DELETED_PAGE_SIZE);
+        pageRequest.setTotalCount(reservationMapper.countDeleted());
+        pageRequest.calculate();
+        return reservationMapper.findDeleted(pageRequest);
     }
 
     public Reservation findById(Long id) {

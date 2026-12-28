@@ -147,6 +147,13 @@ public class ReservationController {
         return "cake/reservation/reservation-dashboard :: list";
     }
 
+    @GetMapping("/deleted") // 삭제된 예약 창 내용 (최근에 삭제한 순서)
+    public String showDeleted(ReservationPageReq pageRequest, Model model) {
+        model.addAttribute("reservations", reservationService.findDeleted(pageRequest));
+        model.addAttribute("today", LocalDate.now(ZoneId.of("Asia/Seoul")));
+        return "cake/reservation/fragments/deleted-reservations :: deletedReservations";
+    }
+
     @GetMapping("/christmas") // 크리스마스 예약 화면 (12/23~25 날짜 버튼, 시간별 그래프, 예약·대기 목록)
     public String showChristmas(@RequestParam(name = "date", required = false)
                                 @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,

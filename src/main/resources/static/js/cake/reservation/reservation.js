@@ -176,6 +176,7 @@ function isDashboardBusy() {
     if (document.getElementById('date-popover')?.classList.contains('hidden') === false) return true
     if (document.querySelector('[data-christmas-edit-dialog]')?.open) return true
     if (document.getElementById('reservation-edit-dialog')?.open) return true
+    if (document.getElementById('deleted-reservations-dialog')?.open) return true
     if (document.querySelector('[data-pickup-dialog]')?.open) return true
     return Boolean(document.querySelector('[data-pickup-cancel-dialog]')?.open)
 }
@@ -224,6 +225,16 @@ document.body.addEventListener('htmx:afterRequest', (e) => {
 
 document.body.addEventListener('click', (e) => {
     if (e.target.closest('[data-christmas-edit-close]')) e.target.closest('dialog')?.close()
+})
+
+// 삭제된 예약 창: 내용을 받으면 열고, 닫기 버튼으로 닫는다. 페이지를 옮길 때는 이미 열려 있으므로 내용만 바뀐다.
+document.body.addEventListener('htmx:afterSwap', (e) => {
+    const dialog = e.detail.target
+    if (dialog?.id !== 'deleted-reservations-dialog') return
+    if (!dialog.open) dialog.showModal()
+})
+document.body.addEventListener('click', (e) => {
+    if (e.target.closest('[data-deleted-close]')) e.target.closest('dialog')?.close()
 })
 
 // 저장·삭제가 실패하면 창 안에 안내를 보여 준다. (창이 화면 맨 위에 떠 있어 기존 토스트는 가려진다)

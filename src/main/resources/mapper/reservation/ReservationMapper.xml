@@ -496,6 +496,25 @@
         AND deleted_at IS NULL
     </update>
 
+    <!-- 삭제된 예약 목록: 최근에 삭제한 순서 -->
+    <select id="findDeleted" resultType="Reservation">
+        SELECT
+        r.*,
+        c.flavor AS cakeFlavor
+        FROM reservations r
+        JOIN cakes c ON r.cake_id = c.id
+        WHERE r.deleted_at IS NOT NULL
+        ORDER BY r.deleted_at DESC, r.id DESC
+        LIMIT #{size}
+        OFFSET #{offset}
+    </select>
+
+    <select id="countDeleted" resultType="int">
+        SELECT COUNT(*)
+        FROM reservations
+        WHERE deleted_at IS NOT NULL
+    </select>
+
     <delete id="delete" parameterType="long">
         DELETE FROM reservations
         WHERE id = #{id}
