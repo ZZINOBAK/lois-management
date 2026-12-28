@@ -27,12 +27,12 @@ function page({ status = 'RESERVED', response = 204, token = async () => 'token'
     const summary = { classList: classes() };
     const button = { disabled: false, dataset: { pickupUrl: '/api/reservations/pickup/7', cancelUrl: '/api/reservations/pickup-cancel/7' }, classList: classes(ready ? ['production-ready-btn'] : []), closest: () => row, querySelector: () => label };
     const row = { dataset: { reservationId: '7', status, cakeSize, ...(resDate ? { resDate } : {}), ...(resTime ? { resTime } : {}) }, querySelector: s => s === '[data-pickup-label]' ? label : s === '[data-reservation-pickup]' ? button : s === '[data-reservation-summary]' ? summary : s === '[data-pickup-info]' ? pickupInfo : s === '[data-detail-paid]' ? detailPaid : s === '[data-last-checked]' ? lastChecked : null };
-    const pickupInfo = { dataset: { summary: '11:00 · 딸기 · 2호', contact: '010-0000-0571', note: '', paid: 'true', ...info } };
+    const pickupInfo = { dataset: { summary: '11:00 딸기', size: '2호', contact: '010-0000-0571', note: '', paid: 'true', ...info } };
     const lastChecked = { hidden: true };
     const detailPaid = { hidden: status === 'RESERVED' };
     // 결제 확인·픽업 창
     const pickupListeners = new Map();
-    const pickupParts = Object.fromEntries(['title', 'contact', 'memo', 'note', 'paid'].map(name => [name, { hidden: false, textContent: '', classList: classes() }]));
+    const pickupParts = Object.fromEntries(['title', 'size', 'contact', 'memo', 'note', 'paid'].map(name => [name, { hidden: false, textContent: '', classList: classes() }]));
     const pickupButtons = [{ disabled: false }, { disabled: false }];
     const pickupDialog = {
         open: false,
@@ -155,7 +155,9 @@ test('메모가_있고_결제했으면_메모와_결제O를_표시한다', async
     // when
     p.click();
     // then
-    assert.equal(p.pickupParts.title.textContent, '11:00 · 딸기 · 2호');
+    assert.equal(p.pickupParts.title.textContent, '11:00 딸기');
+    assert.equal(p.pickupParts.size.textContent, '2호');
+    assert.equal(p.pickupParts.size.classList.contains('size-one'), false);
     assert.equal(p.pickupParts.contact.textContent, '010-0000-0571');
     assert.equal(p.pickupParts.memo.hidden, false);
     assert.equal(p.pickupParts.note.textContent, '문구 초콜릿');
@@ -307,4 +309,9 @@ test('highlight is rechecked periodically as time passes', () => {
     p.summary.classList.toggle('due-soon', false);
     p.tick();
     assert.equal(p.summary.classList.contains('due-soon'), true);
+});
+test('1호 예약의 결제 확인 창에만 호수에 동그라미를 친다', async () => {
+    const p = page({ cakeSize: '1', info: { size: '1호' } }); await p.click();
+    assert.equal(p.pickupParts.size.textContent, '1호');
+    assert.equal(p.pickupParts.size.classList.contains('size-one'), true);
 });

@@ -164,14 +164,29 @@
     display: inline-block;
     margin: -4px 0; /* 네모 때문에 줄이 높아지지 않게 한다 */
     padding: 4px 7px;
-    border-radius: 8px;
-    background: #d3ecd8;
-    color: #14602f;
+    background: #14602f;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 600;
 }
 [data-status="RESERVED"] > .summary-row:not(:has(.production-ready-btn)) .reservation-status {
-    background: #fbd5d3;
-    color: #a81414;
+    background: #702440;
 }
+
+/* 1호: 펜으로 그린 듯한 버건디 동그라미 (예약 행·결제 확인 창 공통). 모서리 값을 제각각 줘서 손으로 그린 모양을 낸다 */
+.size-one { position: relative; display: inline-block; font-weight: 700; }
+.size-one::after {
+    content: "";
+    position: absolute;
+    inset: -5px -8px -4px -9px;
+    border: 2px solid #702440;
+    border-radius: 52% 48% 55% 45% / 58% 46% 54% 42%;
+    transform: rotate(-5deg);
+    pointer-events: none;
+}
+.row.picked .size-one::after { border-color: #555; }
+.pickup-dialog .size-one { margin-left: 8px; }
+.pickup-dialog .size-one::after { border-width: 2.5px; }
 
 .date-popover {
   position: absolute;
@@ -650,30 +665,35 @@
 
 /* 결제 확인·픽업 창 */
 .pickup-dialog {
-    width: min(520px, calc(100vw - 32px));
+    width: min(480px, calc(100vw - 32px));
     max-height: calc(100dvh - 32px);
     box-sizing: border-box;
-    padding: 28px;
+    padding: 26px;
     overflow-y: auto;
     border: 0;
-    border-radius: 22px;
-    color: #222;
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--ink);
+    box-shadow: var(--hover-shadow);
+    font-size: 20px;
+    line-height: 1.6;
 }
 .pickup-dialog::backdrop { background: rgba(0, 0, 0, .45); }
 .pickup-dialog [hidden] { display: none; }
-.pickup-dialog h2 { margin: 0; outline: none; font-size: 36px; font-weight: 800; line-height: 1.15; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
-.pickup-dialog__contact { margin: 10px 0 0; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.pickup-dialog__memo { display: flex; align-items: flex-start; gap: 10px; margin: 14px 0 0; font-size: 20px; font-weight: 700; line-height: 1.45; }
-.pickup-dialog__memo b { flex: none; margin-top: 1px; padding: 3px 10px; border-radius: 20px; background: #702440; color: #fff; font-size: 15px; }
-.pickup-dialog__memo span { min-width: 0; overflow-wrap: anywhere; white-space: pre-line; }
-/* 결제 여부: 버튼처럼 보이지 않게 창 맨 위를 가득 채운 색 띠 (창 안쪽 여백 28px만큼 바깥으로 당긴다) */
-.pickup-dialog__paid { margin: -28px -28px 22px; padding: 13px 0; background: #d3ecd8; color: #14602f; font-size: 32px; font-weight: 800; line-height: 1.2; text-align: center; }
-.pickup-dialog__paid.is-unpaid { background: #fbd5d3; color: #a81414; }
+.pickup-dialog h2 { margin: 0; outline: none; font-size: 32px; font-weight: 700; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.pickup-dialog__contact,
+.pickup-dialog__memo { margin: 6px 0 0; }
+.pickup-dialog__contact { font-variant-numeric: tabular-nums; }
+.pickup-dialog__memo b { color: var(--accent); }
+.pickup-dialog__memo span { overflow-wrap: anywhere; white-space: pre-line; }
+/* 결제 여부: 버튼처럼 보이지 않게 창 맨 위에 글자와 밑줄로만 */
+.pickup-dialog__paid { margin: 0 0 14px; padding-bottom: 12px; border-bottom: 2px solid var(--accent); color: var(--accent); font-size: 32px; font-weight: 700; line-height: 1.2; text-align: center; }
+.pickup-dialog__paid.is-unpaid { border-color: #b01c1c; color: #b01c1c; }
+.pickup-dialog__actions { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; margin-top: 24px; }
 .pickup-dialog__confirm,
-.pickup-dialog__close { border: 0; font-family: inherit; line-height: 1; cursor: pointer; touch-action: manipulation; }
-.pickup-dialog__confirm { display: flex; align-items: center; justify-content: center; gap: 16px; width: 100%; margin-top: 28px; padding: 20px 0; border-radius: 18px; background: #356346; color: #fff; font-size: 30px; font-weight: 800; }
-.pickup-dialog__confirm svg { box-sizing: border-box; width: 52px; height: 52px; padding: 9px; border-radius: 50%; background: #fff; fill: none; stroke: #356346; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.pickup-dialog__close { display: block; margin: 12px auto 0; padding: 15px 40px; border-radius: 14px; background: none; color: #555; font-size: 19px; font-weight: 700; }
+.pickup-dialog__close { height: 60px; border: 0; border-radius: var(--radius); box-shadow: var(--shadow); font-family: inherit; line-height: 1; cursor: pointer; touch-action: manipulation; }
+.pickup-dialog__confirm { background: var(--accent); color: #fff; font-size: 22px; font-weight: 700; }
+.pickup-dialog__close { background: var(--surface); color: var(--accent); font-size: 19px; font-weight: 500; }
 .pickup-dialog__confirm:disabled,
 .pickup-dialog__close:disabled { opacity: .55; cursor: wait; }
 .pickup-dialog__confirm:focus-visible,
