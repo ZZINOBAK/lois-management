@@ -29,9 +29,11 @@
                 <span th:text="${r.cakeSize}"></span>
                 <span th:text="${r.contactSuffix}"></span>
                 <span th:if="${r.resDate.isBefore(today)}" class="deleted-dialog__past">지난 예약</span>
-                <!-- 복구 기능을 만들 때까지 누를 수 없게 둔다 -->
+                <!-- 복구에 성공하면 이 버튼이 아래 restored 조각으로 바뀐다 -->
                 <span th:unless="${r.resDate.isBefore(today)}">
-                    <button type="button" class="deleted-dialog__btn" disabled>복구</button>
+                    <button type="button" class="deleted-dialog__btn" data-restore
+                            th:attr="hx-patch=@{/reservations/{id}/restore(id=${r.id})}"
+                            hx-target="this" hx-swap="outerHTML" hx-disabled-elt="this">복구</button>
                 </span>
                 <!-- 둘째 줄: 상세 -->
                 <div class="deleted-dialog__detail">
@@ -55,6 +57,9 @@
         </nav>
     </th:block>
 </th:block>
+
+<!-- 복구에 성공한 줄의 버튼 자리에 들어간다 -->
+<span th:fragment="restored" class="deleted-dialog__restored" role="status">복구됨</span>
 
 </body>
 </html>

@@ -515,6 +515,24 @@
         WHERE deleted_at IS NOT NULL
     </select>
 
+    <select id="findDeletedById" parameterType="long" resultType="Reservation">
+        SELECT
+        r.*,
+        c.flavor AS cakeFlavor
+        FROM reservations r
+        JOIN cakes c ON r.cake_id = c.id
+        WHERE r.id = #{id}
+        AND r.deleted_at IS NOT NULL
+    </select>
+
+    <!-- 예약 복구: 삭제 시각만 비우고 상태는 그대로 둔다 -->
+    <update id="restore" parameterType="long">
+        UPDATE reservations
+        SET deleted_at = NULL
+        WHERE id = #{id}
+        AND deleted_at IS NOT NULL
+    </update>
+
     <delete id="delete" parameterType="long">
         DELETE FROM reservations
         WHERE id = #{id}

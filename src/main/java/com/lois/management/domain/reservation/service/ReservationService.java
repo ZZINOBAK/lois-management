@@ -268,6 +268,26 @@ public class ReservationService {
         reservationMapper.softDelete(id);
     }
 
+    // 삭제된 예약 복구: 지난 날짜와 이미 있는 같은 예약은 막는다. 예약 한도는 확인하지 않는다.
+    // 실패 사유는 ResponseStatusException의 reason(NOT_DELETED, PAST, DUPLICATE)으로 알린다.
+    public void restore(Long id) {
+        Reservation reservation = reservationMapper.findDeletedById(id);
+        if (reservation == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "NOT_DELETED");
+        }
+        if (reservation.getResDate().isBefore(LocalDate.now(ZoneId.of("Asia/Seoul")))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "PAST");
+        }
+        if (existsExactSameReservation(reservation)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "DUPLICATE");
+        }
+
+        // 확인하는 사이에 다른 기기에서 먼저 복구한 경우
+        if (reservationMapper.restore(id) != 1) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "NOT_DELETED");
+        }
+    }
+
     public void sortByPickUpTime() {
         reservationMapper.sortByPickUpTime();
     }

@@ -48,6 +48,11 @@ public interface ReservationMapper {
 
     int countDeleted();
 
+    Reservation findDeletedById(Long id);
+
+    // 예약 복구 (삭제 시각을 비움)
+    int restore(Long id);
+
     void delete(Long id);
 
     void sortByPickUpTime();

@@ -359,6 +359,14 @@
     background: var(--surface);
     box-shadow: var(--shadow);
 }
+/* 복구 확인 창: 모양은 삭제 확인 모달(.confirm-modal__*)을 그대로 쓴다 */
+.restore-confirm { border: 0; }
+.restore-confirm::backdrop { background: rgba(0, 0, 0, .45); }
+.restore-confirm .confirm-modal__text { outline: 0; }
+/* 복구한 줄은 회색으로 */
+.deleted-dialog__row:has(.deleted-dialog__restored) { background: #e9e8e4; box-shadow: none; }
+.deleted-dialog__row:has(.deleted-dialog__restored),
+.deleted-dialog__row:has(.deleted-dialog__restored) .deleted-dialog__detail { color: #777; }
 /* 둘째 줄: 연락처 | 결제 | 메모 | 생성일. 메모가 길면 줄을 바꾼다 */
 .deleted-dialog__detail {
     grid-column: 1 / -1;

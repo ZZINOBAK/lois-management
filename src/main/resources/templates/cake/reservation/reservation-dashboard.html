@@ -255,6 +255,14 @@
             </div>
         </div>
     </div>
+    <!-- 복구 확인 창: 삭제 확인 모달과 같은 스타일. 삭제된 예약 창(dialog) 위에 떠야 해서 dialog로 둔다 -->
+    <dialog class="confirm-modal__content restore-confirm" data-restore-confirm aria-labelledby="restore-confirm-text">
+        <p id="restore-confirm-text" class="confirm-modal__text" tabindex="-1" autofocus>이 예약을 복구하시겠어요?</p>
+        <div class="confirm-modal__actions">
+            <button type="button" class="confirm-modal__btn confirm-modal__btn--yes" data-restore-yes>예</button>
+            <button type="button" class="confirm-modal__btn confirm-modal__btn--no" data-restore-no>아니오</button>
+        </div>
+    </dialog>
     <!-- 결제 확인·픽업 창: 내용은 누른 예약의 상세 행 정보로 reservation-pickup.js가 채운다 -->
     <dialog class="pickup-dialog" data-pickup-dialog aria-labelledby="pickup-dialog-title">
         <p class="pickup-dialog__paid" data-pickup-dialog-paid></p>
