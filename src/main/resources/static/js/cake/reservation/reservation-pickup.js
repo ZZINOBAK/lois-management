@@ -38,11 +38,14 @@
         });
     }
     function fillPickupDialog(dialog, info) {
-        const { summary, contact, note, paid } = info.dataset;
+        const { summary, size, contact, note, paid } = info.dataset;
         const isPaid = paid === 'true';
         const memo = (note || '').trim();
         const paidLabel = dialog.querySelector('[data-pickup-dialog-paid]');
+        const sizeLabel = dialog.querySelector('[data-pickup-dialog-size]');
         dialog.querySelector('[data-pickup-dialog-title]').textContent = summary;
+        sizeLabel.textContent = size;
+        sizeLabel.classList.toggle('size-one', size === '1호');
         dialog.querySelector('[data-pickup-dialog-contact]').textContent = contact || '';
         dialog.querySelector('[data-pickup-dialog-note]').textContent = memo;
         dialog.querySelector('[data-pickup-dialog-memo]').hidden = !memo;

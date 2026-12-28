@@ -20,7 +20,7 @@
         <div class="reservation-date" th:text="${#temporals.format(r.resDate, 'M월 d일')}"></div><!-- 예약일 -->
         <div th:text="${#temporals.format(r.resTime, 'HH:mm')}"></div><!-- 픽업시간 -->
         <span class="reservation-flavor ellipsis" th:text="${r.cakeFlavor}"></span>
-        <div th:text="${r.cakeSize + '호'}"></div><!-- 케이크 사이즈 -->
+        <div><span th:classappend="${r.cakeSize == 1} ? 'size-one'" th:text="${r.cakeSize + '호'}"></span></div><!-- 케이크 사이즈 -->
         <div><!-- 예약 상태 -->
             <span class="reservation-status" data-pickup-label th:text="${r.status == 'PICKED_UP' ? '픽업 완료' : (r.status == 'RESERVED' ? (productionReadyIds != null and #lists.contains(productionReadyIds, r.id) ? '제작 완료' : '제작 필요') : (r.status == 'WAITING' ? '대기' : '-'))}"></span>
         </div>
@@ -42,7 +42,7 @@
     <div class="detail-row hidden"
          th:id="'detail-' + ${r.id}"
          data-pickup-info
-         th:attr="data-summary=|${r.resTime != null ? #temporals.format(r.resTime, 'HH:mm') : ''} ${r.cakeFlavor} ${r.cakeSize}호|,
+         th:attr="data-summary=|${r.resTime != null ? #temporals.format(r.resTime, 'HH:mm') : ''} ${r.cakeFlavor}|, data-size=|${r.cakeSize}호|,
                   data-contact=${r.contact}, data-note=${r.note}, data-paid=${r.paid == true}">
         <div><b>예약 날짜:</b> <span th:text="${#temporals.format(r.resDate, 'yyyy-MM-dd')}"></span></div>
         <div><b>전체 연락처:</b> <span th:text="${r.contact}"></span></div>

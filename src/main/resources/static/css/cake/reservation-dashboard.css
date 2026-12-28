@@ -164,14 +164,29 @@
     display: inline-block;
     margin: -4px 0; /* 네모 때문에 줄이 높아지지 않게 한다 */
     padding: 4px 7px;
-    border-radius: 8px;
-    background: #d3ecd8;
-    color: #14602f;
+    background: #14602f;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 600;
 }
 [data-status="RESERVED"] > .summary-row:not(:has(.production-ready-btn)) .reservation-status {
-    background: #fbd5d3;
-    color: #a81414;
+    background: #702440;
 }
+
+/* 1호: 펜으로 그린 듯한 버건디 동그라미 (예약 행·결제 확인 창 공통). 모서리 값을 제각각 줘서 손으로 그린 모양을 낸다 */
+.size-one { position: relative; display: inline-block; font-weight: 700; }
+.size-one::after {
+    content: "";
+    position: absolute;
+    inset: -5px -8px -4px -9px;
+    border: 2px solid #702440;
+    border-radius: 52% 48% 55% 45% / 58% 46% 54% 42%;
+    transform: rotate(-5deg);
+    pointer-events: none;
+}
+.row.picked .size-one::after { border-color: #555; }
+.pickup-dialog .size-one { margin-left: 8px; }
+.pickup-dialog .size-one::after { border-width: 2.5px; }
 
 .date-popover {
   position: absolute;
