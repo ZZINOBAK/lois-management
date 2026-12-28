@@ -185,9 +185,8 @@
                                     <div>시간</div>
                                     <div>맛</div>
                                     <div>호수</div>
-                                    <div>결제</div>
                                     <div>예약 상태</div>
-                                    <div>픽업</div>
+                                    <div>결제·픽업</div>
                                     <div>뒤 4자리</div>
                                 </div>
                                 <!-- 행 반복 -->
@@ -248,6 +247,18 @@
             </div>
         </div>
     </div>
+    <!-- 결제 확인·픽업 창: 내용은 누른 예약의 상세 행 정보로 reservation-pickup.js가 채운다 -->
+    <dialog class="pickup-dialog" data-pickup-dialog aria-labelledby="pickup-dialog-title">
+        <p class="pickup-dialog__paid" data-pickup-dialog-paid></p>
+        <h2 id="pickup-dialog-title" data-pickup-dialog-title tabindex="-1" autofocus></h2>
+        <p class="pickup-dialog__contact" data-pickup-dialog-contact></p>
+        <p class="pickup-dialog__memo" data-pickup-dialog-memo hidden><b>메모</b><span data-pickup-dialog-note></span></p>
+        <button type="button" class="pickup-dialog__confirm" data-pickup-confirm>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+            픽업 완료
+        </button>
+        <button type="button" class="pickup-dialog__close" data-pickup-dismiss>창 닫기</button>
+    </dialog>
     <!-- 픽업 취소 모달 -->
     <dialog class="pickup-cancel-dialog" data-pickup-cancel-dialog aria-labelledby="pickup-cancel-title">
         <h2 id="pickup-cancel-title">픽업을 취소하는 이유를 선택해 주세요</h2>

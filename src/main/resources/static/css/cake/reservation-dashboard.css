@@ -51,13 +51,13 @@
 
 .reservation-list {
     --reservation-gap: 4px;
-    --reservation-columns: 36px 80px 48px 70px 34px 48px 88px 76px 60px;
+    --reservation-columns: 36px 80px 48px 70px 34px 88px 96px 60px;
     --reservation-min-width: 596px;
     overflow-x: auto;
 }
 
 .reservation-list--today {
-    --reservation-columns: 40px 48px 80px 34px 50px 92px 84px 66px;
+    --reservation-columns: 40px 48px 80px 34px 92px 104px 66px;
     --reservation-min-width: 616px;
 }
 
@@ -90,6 +90,11 @@
     font-weight: 600;
     font-variant-numeric: tabular-nums;
 }
+
+/* 결제 확인 창을 마지막으로 열어 본 예약: 뒤 4자리 아래 작은 글자. 줄 높이는 버튼보다 낮아 변하지 않는다. */
+.reservation-list .summary-row .last-checked { display: block; margin-top: 3px; color: #356346; font-size: 12.5px; font-weight: 700; line-height: 1.1; }
+.reservation-list .summary-row .last-checked[hidden] { display: none; }
+.reservation-list .summary-row .phone:has(.last-checked:not([hidden])) { line-height: 1.1; }
 
 .reservation-list .thead > div,
 .reservation-list .summary-row > div,
@@ -148,15 +153,13 @@
     opacity: 0.6;
 }
 
-/* 결제·예약 상태: 안 된 것(결X·제작 필요)은 연한 빨강, 된 것(결O·제작 완료)은 연한 초록 네모.
-   대기는 글자로만, 픽업 완료 줄은 결제·예약 상태 모두 네모 없이 회색 글자로만 표시한다. */
-.reservation-list .summary-row .paid-mark,
+/* 예약 상태: 제작 필요는 연한 빨강, 제작 완료는 연한 초록 네모.
+   대기는 글자로만, 픽업 완료 줄은 네모 없이 회색 글자로만 표시한다. */
 .reservation-list .summary-row .reservation-status {
     color: #222;
     font-weight: 700;
     white-space: nowrap;
 }
-.reservation-list .summary-row:not(.picked) .paid-mark,
 [data-status="RESERVED"] > .summary-row .reservation-status {
     display: inline-block;
     margin: -4px 0; /* 네모 때문에 줄이 높아지지 않게 한다 */
@@ -165,12 +168,10 @@
     background: #d3ecd8;
     color: #14602f;
 }
-.reservation-list .summary-row:not(.picked) .paid-mark.is-unpaid,
 [data-status="RESERVED"] > .summary-row:not(:has(.production-ready-btn)) .reservation-status {
     background: #fbd5d3;
     color: #a81414;
 }
-.reservation-list .summary-row.picked .paid-mark { color: #555; } /* 픽업 완료 줄의 다른 글자와 같은 회색 */
 
 .date-popover {
   position: absolute;
@@ -549,6 +550,37 @@
 }
 .reservation-dashboard .reservation-pickup-toast[data-kind="error"] { background: #8b3237; }
 .reservation-dashboard .reservation-pickup-toast[hidden] { display: none; }
+
+/* 결제 확인·픽업 창 */
+.pickup-dialog {
+    width: min(520px, calc(100vw - 32px));
+    max-height: calc(100dvh - 32px);
+    box-sizing: border-box;
+    padding: 28px;
+    overflow-y: auto;
+    border: 0;
+    border-radius: 22px;
+    color: #222;
+}
+.pickup-dialog::backdrop { background: rgba(0, 0, 0, .45); }
+.pickup-dialog [hidden] { display: none; }
+.pickup-dialog h2 { margin: 0; outline: none; font-size: 36px; font-weight: 800; line-height: 1.15; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.pickup-dialog__contact { margin: 10px 0 0; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pickup-dialog__memo { display: flex; align-items: flex-start; gap: 10px; margin: 14px 0 0; font-size: 20px; font-weight: 700; line-height: 1.45; }
+.pickup-dialog__memo b { flex: none; margin-top: 1px; padding: 3px 10px; border-radius: 20px; background: #702440; color: #fff; font-size: 15px; }
+.pickup-dialog__memo span { min-width: 0; overflow-wrap: anywhere; white-space: pre-line; }
+/* 결제 여부: 버튼처럼 보이지 않게 창 맨 위를 가득 채운 색 띠 (창 안쪽 여백 28px만큼 바깥으로 당긴다) */
+.pickup-dialog__paid { margin: -28px -28px 22px; padding: 13px 0; background: #d3ecd8; color: #14602f; font-size: 32px; font-weight: 800; line-height: 1.2; text-align: center; }
+.pickup-dialog__paid.is-unpaid { background: #fbd5d3; color: #a81414; }
+.pickup-dialog__confirm,
+.pickup-dialog__close { border: 0; font-family: inherit; line-height: 1; cursor: pointer; touch-action: manipulation; }
+.pickup-dialog__confirm { display: flex; align-items: center; justify-content: center; gap: 16px; width: 100%; margin-top: 28px; padding: 20px 0; border-radius: 18px; background: #356346; color: #fff; font-size: 30px; font-weight: 800; }
+.pickup-dialog__confirm svg { box-sizing: border-box; width: 52px; height: 52px; padding: 9px; border-radius: 50%; background: #fff; fill: none; stroke: #356346; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.pickup-dialog__close { display: block; margin: 12px auto 0; padding: 15px 40px; border-radius: 14px; background: none; color: #555; font-size: 19px; font-weight: 700; }
+.pickup-dialog__confirm:disabled,
+.pickup-dialog__close:disabled { opacity: .55; cursor: wait; }
+.pickup-dialog__confirm:focus-visible,
+.pickup-dialog__close:focus-visible { outline: 3px solid #51765e; outline-offset: 3px; }
 
 .pickup-cancel-dialog {
     width: min(720px, calc(100vw - 40px));

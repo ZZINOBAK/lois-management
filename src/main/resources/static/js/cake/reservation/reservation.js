@@ -176,6 +176,7 @@ function isDashboardBusy() {
     if (document.getElementById('date-popover')?.classList.contains('hidden') === false) return true
     if (document.querySelector('[data-christmas-edit-dialog]')?.open) return true
     if (document.getElementById('reservation-edit-dialog')?.open) return true
+    if (document.querySelector('[data-pickup-dialog]')?.open) return true
     return Boolean(document.querySelector('[data-pickup-cancel-dialog]')?.open)
 }
 
