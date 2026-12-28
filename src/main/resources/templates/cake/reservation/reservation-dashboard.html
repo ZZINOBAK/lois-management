@@ -197,12 +197,17 @@
                                     th:insert="~{cake/reservation/fragments/reservation-row :: rowFragment(r=${r}, rowNo=${rowNo})}">
 
                                 </div>
-                                <!-- ✅ 오늘(scope == 'today')일 때만 인쇄 버튼 보이기 -->
-                                <div th:if="${range == 'today' or range == 'date'}" class="list-print-actions">
-                                    <button type="button" class="chip"
-                                        th:onclick="|window.open('@{/reservations/print(range=${range}, date=${date})}', '_blank')|">
-                                        <span th:text="${range == 'today' ? '오늘 케이크 리스트 인쇄' : '선택일 케이크 리스트 인쇄'}"></span>
-                                    </button>
+                                <!-- 목록 아래: 왼쪽은 삭제된 예약, 오른쪽은 인쇄 -->
+                                <div class="list-bottom-actions">
+                                    <button type="button" class="chip" hx-get="/reservations/deleted"
+                                        hx-target="#deleted-reservations-dialog" hx-swap="innerHTML">삭제된 예약</button>
+                                    <!-- ✅ 오늘(scope == 'today')일 때만 인쇄 버튼 보이기 -->
+                                    <div th:if="${range == 'today' or range == 'date'}" class="list-print-actions">
+                                        <button type="button" class="chip"
+                                            th:onclick="|window.open('@{/reservations/print(range=${range}, date=${date})}', '_blank')|">
+                                            <span th:text="${range == 'today' ? '오늘 케이크 리스트 인쇄' : '선택일 케이크 리스트 인쇄'}"></span>
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
                             <!-- 페이지 이동: totalPage는 전체 조회(findAll)에서만 계산되므로 다른 탭에는 나오지 않는다. 이동 후 목록 맨 위로 스크롤한다 -->
@@ -228,6 +233,9 @@
         <!-- 예약 수정 창: 수정 버튼을 누르면 서버가 채운 edit-reservation.html 조각이 들어온다 -->
         <dialog id="reservation-edit-dialog" class="christmas-edit-dialog" aria-label="예약 수정"></dialog>
 
+        <!-- 삭제된 예약 창: 버튼을 누르면 서버가 채운 deleted-reservations.html 조각이 들어온다 -->
+        <dialog id="deleted-reservations-dialog" class="deleted-dialog" aria-labelledby="deleted-dialog-title"></dialog>
+
         <!-- 공통 푸터 -->
         <footer th:replace="~{fragments/footer :: footer}"></footer>
     </div>
@@ -247,6 +255,14 @@
             </div>
         </div>
     </div>
+    <!-- 복구 확인 창: 삭제 확인 모달과 같은 스타일. 삭제된 예약 창(dialog) 위에 떠야 해서 dialog로 둔다 -->
+    <dialog class="confirm-modal__content restore-confirm" data-restore-confirm aria-labelledby="restore-confirm-text">
+        <p id="restore-confirm-text" class="confirm-modal__text" tabindex="-1" autofocus>이 예약을 복구하시겠어요?</p>
+        <div class="confirm-modal__actions">
+            <button type="button" class="confirm-modal__btn confirm-modal__btn--yes" data-restore-yes>예</button>
+            <button type="button" class="confirm-modal__btn confirm-modal__btn--no" data-restore-no>아니오</button>
+        </div>
+    </dialog>
     <!-- 결제 확인·픽업 창: 내용은 누른 예약의 상세 행 정보로 reservation-pickup.js가 채운다 -->
     <dialog class="pickup-dialog" data-pickup-dialog aria-labelledby="pickup-dialog-title">
         <p class="pickup-dialog__paid" data-pickup-dialog-paid></p>

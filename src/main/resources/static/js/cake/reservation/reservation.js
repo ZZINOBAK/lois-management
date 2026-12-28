@@ -176,6 +176,7 @@ function isDashboardBusy() {
     if (document.getElementById('date-popover')?.classList.contains('hidden') === false) return true
     if (document.querySelector('[data-christmas-edit-dialog]')?.open) return true
     if (document.getElementById('reservation-edit-dialog')?.open) return true
+    if (document.getElementById('deleted-reservations-dialog')?.open) return true
     if (document.querySelector('[data-pickup-dialog]')?.open) return true
     return Boolean(document.querySelector('[data-pickup-cancel-dialog]')?.open)
 }
@@ -226,6 +227,32 @@ document.body.addEventListener('click', (e) => {
     if (e.target.closest('[data-christmas-edit-close]')) e.target.closest('dialog')?.close()
 })
 
+// 삭제된 예약 창: 내용을 받으면 열고, 닫기 버튼으로 닫는다. 페이지를 옮길 때는 이미 열려 있으므로 내용만 바뀐다.
+document.body.addEventListener('htmx:afterSwap', (e) => {
+    const dialog = e.detail.target
+    if (dialog?.id !== 'deleted-reservations-dialog') return
+    if (!dialog.open) dialog.showModal()
+})
+document.body.addEventListener('click', (e) => {
+    if (e.target.closest('[data-deleted-close]')) e.target.closest('dialog')?.close()
+})
+
+// 복구 버튼: 요청을 보내기 전에 확인 창을 띄우고, "예"를 누를 때만 보낸다.
+let sendRestoreRequest = null
+document.body.addEventListener('htmx:confirm', (e) => {
+    if (!e.detail.elt?.matches?.('[data-restore]')) return
+    e.preventDefault()
+    sendRestoreRequest = () => e.detail.issueRequest(true)
+    document.querySelector('[data-restore-confirm]').showModal()
+})
+document.body.addEventListener('click', (e) => {
+    const accepted = e.target.closest('[data-restore-yes]')
+    if (!accepted && !e.target.closest('[data-restore-no]')) return
+    e.target.closest('dialog').close()
+    if (accepted) sendRestoreRequest?.()
+    sendRestoreRequest = null
+})
+
 // 저장·삭제가 실패하면 창 안에 안내를 보여 준다. (창이 화면 맨 위에 떠 있어 기존 토스트는 가려진다)
 document.body.addEventListener('htmx:responseError', (e) => {
     // 대기 행의 삭제 버튼은 창이 없으므로 알림으로 알린다
@@ -233,8 +260,25 @@ document.body.addEventListener('htmx:responseError', (e) => {
         alert(e.detail.xhr.status === 404 ? '대기를 찾을 수 없어요. 이미 삭제되었을 수 있어요.' : '삭제하지 못했어요. 잠시 후 다시 시도해 주세요.')
         return
     }
+    // 삭제된 예약 창의 복구 버튼: 서버가 X-Restore-Error 헤더로 실패 사유를 보낸다
+    if (e.detail.elt?.matches?.('[data-restore]')) {
+        const reason = e.detail.xhr.getResponseHeader('X-Restore-Error')
+        alert(reason === 'NOT_DELETED' ? '이미 복구된 예약이에요.' :
+              reason === 'PAST' ? '지난 예약은 복구할 수 없어요.' :
+              reason === 'DUPLICATE' ? '이미 같은 예약이 있어요.' :
+              '복구하지 못했어요. 잠시 후 다시 시도해 주세요.')
+        return
+    }
     const form = e.detail.elt?.closest('.christmas-edit')
-    if (!form) return
+    if (!form) {
+        if (String(e.detail.requestConfig?.verb || '').toLowerCase() === 'delete') {
+            const status = e.detail.xhr.status
+            alert(status === 409 ? '픽업 취소 후 삭제할 수 있어요.' :
+                  status === 404 ? '이미 삭제된 예약이에요.' :
+                  '삭제하지 못했어요. 잠시 후 다시 시도해 주세요.')
+        }
+        return
+    }
     const message = form.querySelector('[data-christmas-edit-error]')
     const status = e.detail.xhr.status
     const deleting = String(e.detail.requestConfig?.verb || '').toLowerCase() === 'delete'

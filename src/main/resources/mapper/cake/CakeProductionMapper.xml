@@ -24,6 +24,7 @@
                              AND today_reservation.res_date = #{today}
                              AND today_reservation.cake_size = #{cakeSize}
                              AND (today_reservation.contact IS NULL OR today_reservation.contact != 'ON_SITE')
+                             AND today_reservation.deleted_at IS NULL
                        )
                    </when>
                    <otherwise>TRUE</otherwise>
@@ -38,6 +39,7 @@
             WHERE res_date = #{today}
               AND cake_size = #{cakeSize}
               AND status IN ('RESERVED', 'PICKED_UP')
+              AND deleted_at IS NULL
             GROUP BY cake_id
         ) r ON r.cake_id = c.id
         ORDER BY c.id ASC

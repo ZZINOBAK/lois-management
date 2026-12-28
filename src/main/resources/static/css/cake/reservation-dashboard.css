@@ -302,6 +302,103 @@
     margin: 8px 0;
 }
 
+/* 목록 아래 줄: 왼쪽 삭제된 예약, 오른쪽 인쇄 */
+.list-bottom-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+/* 삭제된 예약 창: 초창기 예약 리스트 모양 (흰 줄, 작은 모서리, 옅은 그림자) */
+.deleted-dialog {
+    box-sizing: border-box;
+    width: min(780px, calc(100vw - 32px));
+    max-width: none;
+    height: min(640px, calc(100dvh - 32px));
+    max-height: none;
+    padding: 24px 26px 20px;
+    border: 0;
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--ink);
+    box-shadow: var(--hover-shadow);
+    font-size: 16px;
+}
+/* 창 크기를 고정하고 목록만 안에서 스크롤한다. 비어 있으면 내용만큼만 */
+.deleted-dialog[open] { display: flex; flex-direction: column; }
+.deleted-dialog:has(.deleted-dialog__empty) { height: fit-content; }
+.deleted-dialog__list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 2px; }
+.deleted-dialog::backdrop { background: rgba(0, 0, 0, .45); }
+.deleted-dialog__head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.deleted-dialog__head h2 { margin: 0; font-size: 24px; font-weight: 700; outline: 0; }
+.deleted-dialog__btn {
+    padding: 10px 18px;
+    border: 0;
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--accent);
+    box-shadow: var(--shadow);
+    font: inherit;
+    font-size: 15px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.deleted-dialog__btn:disabled { opacity: .4; cursor: default; }
+.deleted-dialog__grid {
+    display: grid;
+    grid-template-columns: 1.2fr 1.25fr 1fr .5fr .8fr .9fr;
+    align-items: center;
+    text-align: center;
+}
+.deleted-dialog__thead { position: sticky; top: 0; padding: 6px 8px; background: var(--bg); color: var(--accent); font-size: 15px; font-weight: 700; }
+.deleted-dialog__row {
+    grid-template-rows: minmax(40px, auto); /* 복구 버튼이 없는 줄도 같은 높이 */
+    margin-bottom: 8px;
+    padding: 8px;
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+}
+/* 복구 확인 창: 모양은 삭제 확인 모달(.confirm-modal__*)을 그대로 쓴다 */
+.restore-confirm { border: 0; }
+.restore-confirm::backdrop { background: rgba(0, 0, 0, .45); }
+.restore-confirm .confirm-modal__text { outline: 0; }
+/* 복구한 줄은 회색으로 */
+.deleted-dialog__row:has(.deleted-dialog__restored) { background: #e9e8e4; box-shadow: none; }
+.deleted-dialog__row:has(.deleted-dialog__restored),
+.deleted-dialog__row:has(.deleted-dialog__restored) .deleted-dialog__detail { color: #777; }
+/* 둘째 줄: 연락처 | 결제 | 메모 | 생성일. 메모가 길면 줄을 바꾼다 */
+.deleted-dialog__detail {
+    grid-column: 1 / -1;
+    margin-top: 5px;
+    padding: 0 14px;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.5;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+.deleted-dialog__detail span + span::before { content: "|"; margin: 0 9px; color: #ccc; }
+.deleted-dialog__past,
+.deleted-dialog__empty { color: var(--muted); }
+.deleted-dialog__empty { padding: 28px 0; text-align: center; }
+.deleted-dialog__pages { display: flex; flex-wrap: wrap; justify-content: center; margin-top: 4px; }
+.deleted-dialog__pages button {
+    min-width: 40px;
+    min-height: 40px;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    cursor: pointer;
+}
+.deleted-dialog__pages [aria-current="page"] {
+    color: var(--accent);
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
 /* 전체 탭 페이지 이동 버튼 */
 .list-pagination {
     display: flex;

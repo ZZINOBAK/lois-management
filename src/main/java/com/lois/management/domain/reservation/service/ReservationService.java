@@ -28,6 +28,7 @@ public class ReservationService {
     // 크리스마스 그래프 시간 범위
     private static final int CHRISTMAS_FIRST_HOUR = 9;
     private static final int CHRISTMAS_LAST_HOUR = 19;
+    private static final int DELETED_PAGE_SIZE = 10;
 
     private final ReservationMapper reservationMapper;
     private final CakeStockMapper cakeStockMapper;
@@ -108,6 +109,13 @@ public class ReservationService {
         pageRequest.setTotalCount(reservationMapper.countAll());
         pageRequest.calculate();
         return reservationMapper.findAll(pageRequest);
+    }
+
+    public List<Reservation> findDeleted(ReservationPageReq pageRequest) {
+        pageRequest.setSize(DELETED_PAGE_SIZE);
+        pageRequest.setTotalCount(reservationMapper.countDeleted());
+        pageRequest.calculate();
+        return reservationMapper.findDeleted(pageRequest);
     }
 
     public Reservation findById(Long id) {
@@ -247,8 +255,37 @@ public class ReservationService {
 
     }
 
+
     public void delete(Long id) {
-        reservationMapper.delete(id);
+        Reservation reservation = reservationMapper.findById(id);
+        if (reservation == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "예약을 찾을 수 없습니다.");
+        }
+        if ("PICKED_UP".equals(reservation.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "픽업 취소 후 삭제할 수 있어요.");
+        }
+
+        reservationMapper.softDelete(id);
+    }
+
+    // 삭제된 예약 복구: 지난 날짜와 이미 있는 같은 예약은 막는다. 예약 한도는 확인하지 않는다.
+    // 실패 사유는 ResponseStatusException의 reason(NOT_DELETED, PAST, DUPLICATE)으로 알린다.
+    public void restore(Long id) {
+        Reservation reservation = reservationMapper.findDeletedById(id);
+        if (reservation == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "NOT_DELETED");
+        }
+        if (reservation.getResDate().isBefore(LocalDate.now(ZoneId.of("Asia/Seoul")))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "PAST");
+        }
+        if (existsExactSameReservation(reservation)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "DUPLICATE");
+        }
+
+        // 확인하는 사이에 다른 기기에서 먼저 복구한 경우
+        if (reservationMapper.restore(id) != 1) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "NOT_DELETED");
+        }
     }
 
     public void sortByPickUpTime() {
@@ -469,13 +506,6 @@ public class ReservationService {
 
     // 크리스마스 수정 창 삭제: 픽업완료 예약은 픽업 이력이 남아 있어 삭제하지 않는다.
     public void deleteChristmas(Long id) {
-        Reservation reservation = reservationMapper.findById(id);
-        if (reservation == null) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "예약을 찾을 수 없습니다.");
-        }
-        if ("PICKED_UP".equals(reservation.getStatus())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "픽업 취소 후 삭제할 수 있어요.");
-        }
         delete(id);
     }
 

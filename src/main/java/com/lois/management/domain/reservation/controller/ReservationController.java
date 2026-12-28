@@ -147,6 +147,26 @@ public class ReservationController {
         return "cake/reservation/reservation-dashboard :: list";
     }
 
+    @GetMapping("/deleted") // 삭제된 예약 창 내용 (최근에 삭제한 순서)
+    public String showDeleted(ReservationPageReq pageRequest, Model model) {
+        model.addAttribute("reservations", reservationService.findDeleted(pageRequest));
+        model.addAttribute("today", LocalDate.now(ZoneId.of("Asia/Seoul")));
+        return "cake/reservation/fragments/deleted-reservations :: deletedReservations";
+    }
+
+    @PatchMapping("/{id}/restore") // 삭제된 예약 복구, 성공하면 복구 버튼 자리에 들어갈 "복구됨" 조각만 반환
+    public String restore(@PathVariable("id") Long id, HttpServletResponse response) {
+        try {
+            reservationService.restore(id);
+        } catch (ResponseStatusException e) {
+            // 실패 시 화면을 바꾸지 않고 상태 코드와 사유 헤더만 보낸다 (null 반환 = 화면 없음)
+            response.setStatus(e.getStatusCode().value());
+            response.setHeader("X-Restore-Error", e.getReason());
+            return null;
+        }
+        return "cake/reservation/fragments/deleted-reservations :: restored";
+    }
+
     @GetMapping("/christmas") // 크리스마스 예약 화면 (12/23~25 날짜 버튼, 시간별 그래프, 예약·대기 목록)
     public String showChristmas(@RequestParam(name = "date", required = false)
                                 @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
