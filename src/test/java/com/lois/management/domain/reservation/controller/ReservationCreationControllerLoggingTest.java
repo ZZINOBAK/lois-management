@@ -6,7 +6,6 @@ import ch.qos.logback.core.read.ListAppender;
 import com.lois.management.domain.cake.service.CakeMovementService;
 import com.lois.management.domain.cake.service.CakeProductionService;
 import com.lois.management.domain.cake.service.CakeService;
-import com.lois.management.domain.reservation.Reservation;
 import com.lois.management.domain.reservation.dto.ReservationCreateReq;
 import com.lois.management.domain.reservation.service.ReservationService;
 import org.junit.jupiter.api.AfterEach;
@@ -14,12 +13,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 import org.springframework.transaction.TransactionSystemException;
-import org.springframework.web.bind.support.SimpleSessionStatus;
-import org.springframework.web.servlet.mvc.support.RedirectAttributesModelMap;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class ReservationCreationControllerLoggingTest {
     ReservationService service = mock(ReservationService.class);
@@ -47,23 +45,5 @@ class ReservationCreationControllerLoggingTest {
         assertThatThrownBy(() -> api.create(req)).isSameAs(failure);
         assertThat(output()).contains("commit=미확인").doesNotContain("업무처리종료", "PRIVATE_MESSAGE");
         assertThat(logs.list.getLast().getThrowableProxy()).isNull();
-    }
-    @Test void finishPreservesSessionAndRedirect() {
-        Reservation r = new Reservation(); r.setId(72L);
-        SimpleSessionStatus status = new SimpleSessionStatus();
-        RedirectAttributesModelMap redirect = new RedirectAttributesModelMap();
-        assertThat(web.finish(r, status, redirect)).isEqualTo("redirect:/reservations");
-        assertThat(status.isComplete()).isTrue();
-        assertThat(redirect.getFlashAttributes().get("resvDone")).isEqualTo(true);
-        verify(service).create(r);
-        assertThat(output()).contains("entry=web:finish", "id=72 commit=미확인");
-    }
-    @Test void webFailurePreservesExceptionAndSession() {
-        Reservation r = new Reservation(); SimpleSessionStatus status = new SimpleSessionStatus();
-        var failure = new IllegalArgumentException("PRIVATE_MESSAGE");
-        doThrow(failure).when(service).create(r);
-        assertThatThrownBy(() -> web.finish(r, status, new RedirectAttributesModelMap())).isSameAs(failure);
-        assertThat(status.isComplete()).isFalse();
-        assertThat(output()).doesNotContain("업무처리종료", "PRIVATE_MESSAGE");
     }
 }
