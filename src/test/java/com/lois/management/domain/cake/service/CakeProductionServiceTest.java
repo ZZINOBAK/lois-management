@@ -2,6 +2,7 @@ package com.lois.management.domain.cake.service;
 
 import com.lois.management.domain.cake.dto.CakeProductionNeedDto;
 import com.lois.management.domain.cake.mapper.CakeProductionMapper;
+import com.lois.management.domain.reservation.service.ReservationService;
 import org.apache.ibatis.builder.xml.XMLMapperBuilder;
 import org.apache.ibatis.session.Configuration;
 import org.junit.jupiter.api.Test;
@@ -18,7 +19,10 @@ import static org.mockito.Mockito.*;
 
 class CakeProductionServiceTest {
     private final CakeProductionMapper mapper = mock(CakeProductionMapper.class);
-    private final CakeProductionService service = new CakeProductionService(mapper);
+    private final CakeMovementService cakeMovementService = mock(CakeMovementService.class);
+    private final ReservationService reservationService = mock(ReservationService.class);
+
+    private final CakeProductionService service = new CakeProductionService(mapper, cakeMovementService, reservationService);
 
     @ParameterizedTest
     @CsvSource({"4,2,2", "2,2,0", "1,3,0", "0,0,0", "2,0,2"})

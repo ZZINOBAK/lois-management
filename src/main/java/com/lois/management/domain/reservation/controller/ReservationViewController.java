@@ -1,7 +1,6 @@
 package com.lois.management.domain.reservation.controller;
 
 import com.lois.management.domain.cake.Cake;
-import com.lois.management.domain.cake.dto.CakeProductionNeedDto;
 import com.lois.management.domain.cake.service.CakeMovementService;
 import com.lois.management.domain.cake.service.CakeProductionService;
 import com.lois.management.domain.cake.service.CakeService;
@@ -25,9 +24,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 @Controller
 @RequestMapping("/reservations")
@@ -49,9 +46,11 @@ public class ReservationViewController {
 
         List<Cake> flavors = cakeService.findFlavorsForDashboard();
 
-        ProductionStatus status = dashboardProductionStatus(today, reservations, model);
+        ProductionStatus status = cakeProductionService.dashboardProductionStatus(today, reservations);
 
         try {
+            model.addAttribute("productionReadyIds", cakeProductionService.addTodayProductionReadyIds());
+
             model.addAttribute("reservations", reservations);
             model.addAttribute("range", "today");
             model.addAttribute("flavors", flavors);
@@ -127,7 +126,9 @@ public class ReservationViewController {
 //        ProductionStatus status = dashboardProductionStatus(today, reservations, model);
 
 
-        addTodayProductionReadyIds(model);
+        List<Long> readyIds = cakeProductionService.addTodayProductionReadyIds();
+        model.addAttribute("productionReadyIds", readyIds);
+
         model.addAttribute("reservations", reservations);
         model.addAttribute("cakeSizes", List.of(2, 1));
 
@@ -164,10 +165,6 @@ public class ReservationViewController {
         return "cake/reservation/fragments/deleted-reservations :: restored";
     }
 
-    public List<Reservation> findAll(ReservationPageReq pageRequest) { //케이크 예약 전체 조회
-        return reservationService.findAll(pageRequest);
-    }
-
     @GetMapping("/{id}") //케이크 예약(id) 상세 조회
     public Reservation findById(@PathVariable("id") Long id) {
         return reservationService.findById(id);
@@ -179,7 +176,9 @@ public class ReservationViewController {
         List<Reservation> reservations = reservationService.findByContactSuffix(contactSuffix);
 
 
-        addTodayProductionReadyIds(model);
+        List<Long> readyIds = cakeProductionService.addTodayProductionReadyIds();
+        model.addAttribute("productionReadyIds", readyIds);
+
         model.addAttribute("reservations", reservations);
 
         // ✅ showDashboard랑 똑같이 today도 내려주기
@@ -222,8 +221,6 @@ public class ReservationViewController {
         model.addAttribute("reserve", new Reservation());
         return "cake/reservation/reserve";
     }
-
-
 
     @PostMapping //케이크 예약 DB 생성
     public void create(Reservation reservation) {
@@ -360,10 +357,12 @@ public class ReservationViewController {
     public String productionStatus(Model model) {
         LocalDate today = LocalDate.now(ZoneId.of("Asia/Seoul"));
         List<Cake> flavors = cakeService.findFlavorsForDashboard();
-        ProductionStatus status = dashboardProductionStatus(today,
-                reservationService.findTodayOrderByPickUpTime(today), model);
+        ProductionStatus status = cakeProductionService.dashboardProductionStatus(today,
+                reservationService.findTodayOrderByPickUpTime(today));
 
         try {
+            model.addAttribute("productionReadyIds", cakeProductionService.addTodayProductionReadyIds());
+
             model.addAttribute("cakeSizes", List.of(1, 2));
             model.addAttribute("flavors", flavors);
             model.addAttribute("status", status);
@@ -373,74 +372,6 @@ public class ReservationViewController {
             throw e; // 오류 재발생
         }
         return "cake/production/fragments/production-status :: productionStatus";
-    }
-
-    private ProductionStatus dashboardProductionStatus(LocalDate today, List<Reservation> reservations, Model model) {
-        // 현재 재고(cake_stocks)와 오늘 예약 기준으로 집계한다. 제작 누적(produced)만 기존 기준을 유지한다.
-        ProductionStatus legacy = cakeMovementService.getProductionStatus(today);
-        Map<Integer, Map<Long, Integer>> demand = new LinkedHashMap<>(legacy.getDemand());
-        Map<Integer, Map<Long, Integer>> pickupReady = new LinkedHashMap<>(legacy.getPickupReady());
-        Map<Integer, Map<Long, Integer>> toMake = new LinkedHashMap<>(legacy.getToMake());
-        Map<Integer, Map<Long, Integer>> extra = new LinkedHashMap<>(legacy.getExtraStock());
-        for (int size : List.of(1, 2)) {
-            demand.put(size, new LinkedHashMap<>());
-            pickupReady.put(size, new LinkedHashMap<>());
-            toMake.put(size, new LinkedHashMap<>());
-            extra.put(size, new LinkedHashMap<>());
-        }
-        for (Reservation reservation : reservations) {
-            Map<Long, Integer> sizeDemand = demand.get(reservation.getCakeSize());
-            if (sizeDemand != null && isProductionSize(reservation.getCakeSize())
-                    && ("RESERVED".equals(reservation.getStatus()) || "PICKED_UP".equals(reservation.getStatus()))) {
-                sizeDemand.merge(reservation.getCakeId(), 1, Integer::sum);
-            }
-        }
-        List<CakeProductionNeedDto> needs = cakeProductionService.findTodayProductionNeeds();
-        addProductionReadyIds(model, reservations, needs);
-        for (CakeProductionNeedDto need : needs) {
-            if (!isProductionSize(need.getCakeSize())) continue;
-            int size = need.getCakeSize();
-            pickupReady.get(size).put(need.getCakeId(), Math.min(need.getReservationQuantity(), need.getStockQuantity()));
-            toMake.get(size).put(need.getCakeId(), need.getRequiredQuantity());
-            extra.get(size).put(need.getCakeId(), Math.max(need.getStockQuantity() - need.getReservationQuantity(), 0));
-        }
-        return new ProductionStatus(demand, legacy.getProduced(), pickupReady, toMake, extra);
-    }
-
-    private void addTodayProductionReadyIds(Model model) {
-        LocalDate today = LocalDate.now(ZoneId.of("Asia/Seoul"));
-        addProductionReadyIds(model, reservationService.findTodayOrderByPickUpTime(today),
-                cakeProductionService.findTodayProductionNeeds());
-    }
-
-    private void addProductionReadyIds(Model model, List<Reservation> todayReservations,
-                                       List<CakeProductionNeedDto> needs) {
-        // 호수+맛별 재고를 픽업 시간이 빠른 예약부터 배분한다. (제작관리 페이지와 동일 기준)
-        Map<String, Integer> remaining = new LinkedHashMap<>();
-        for (CakeProductionNeedDto need : needs) {
-            remaining.put(stockKey(need.getCakeSize(), need.getCakeId()), need.getStockQuantity());
-        }
-        List<Long> readyIds = new ArrayList<>();
-        todayReservations.stream()
-                .filter(r -> "RESERVED".equals(r.getStatus()))
-                .sorted(java.util.Comparator.comparing(Reservation::getResTime).thenComparing(Reservation::getId))
-                .forEach(r -> {
-                    String key = stockKey(r.getCakeSize(), r.getCakeId());
-                    int quantity = remaining.getOrDefault(key, 0);
-                    if (quantity > 0) {
-                        readyIds.add(r.getId());
-                        remaining.put(key, quantity - 1);
-                    }
-                });
-        model.addAttribute("productionReadyIds", readyIds);
-    }
-
-    private boolean isProductionSize(Integer cakeSize) {
-        return Integer.valueOf(1).equals(cakeSize) || Integer.valueOf(2).equals(cakeSize);
-    }
-
-    private String stockKey(Integer cakeSize, Long cakeId) {
-        return cakeSize + ":" + cakeId;
     }
 
     @GetMapping("/photo")

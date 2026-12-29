@@ -1,6 +1,5 @@
 package com.lois.management.domain.reservation.controller;
 
-import com.lois.management.domain.cake.service.CakeMovementService;
 import com.lois.management.domain.reservation.Reservation;
 import com.lois.management.domain.reservation.dto.*;
 import com.lois.management.domain.reservation.service.ReservationService;
@@ -17,14 +16,13 @@ import org.springframework.web.server.ResponseStatusException;
 import java.net.URI;
 import java.util.List;
 
+@Tag(name = "Reservation API", description = "케이크 예약 CRUD")
 @RestController
 @RequestMapping("/api/reservations")
-@Slf4j
 @RequiredArgsConstructor
-@Tag(name = "Reservation API", description = "케이크 예약 CRUD")
+@Slf4j
 public class ReservationApiController {
     private final ReservationService reservationService;
-    private final CakeMovementService cakeMovementService;
 
     @Operation(summary = "예약 목록 조회")
     @GetMapping

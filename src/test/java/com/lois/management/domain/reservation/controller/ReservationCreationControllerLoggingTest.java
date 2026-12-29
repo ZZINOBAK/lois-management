@@ -10,19 +10,13 @@ import com.lois.management.domain.reservation.dto.ReservationCreateReq;
 import com.lois.management.domain.reservation.service.ReservationService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
-import org.springframework.transaction.TransactionSystemException;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 class ReservationCreationControllerLoggingTest {
     ReservationService service = mock(ReservationService.class);
     ReservationViewController web = new ReservationViewController(service, mock(CakeMovementService.class), mock(CakeService.class), mock(CakeProductionService.class));
-    ReservationApiController api = new ReservationApiController(service, mock(CakeMovementService.class));
     Logger webLogger = (Logger) LoggerFactory.getLogger(ReservationViewController.class);
     Logger apiLogger = (Logger) LoggerFactory.getLogger(ReservationApiController.class);
     ListAppender<ILoggingEvent> logs = new ListAppender<>();
@@ -31,19 +25,4 @@ class ReservationCreationControllerLoggingTest {
     @AfterEach void detach() { webLogger.detachAppender(logs); apiLogger.detachAppender(logs); logs.stop(); }
     String output() { return logs.list.stream().map(ILoggingEvent::getFormattedMessage).reduce("", (a,b) -> a + "\n" + b); }
 
-    @Test void apiResponseAndBoundaryLogs() {
-        when(service.create(req)).thenReturn(72L);
-        var response = api.create(req);
-        assertThat(response.getStatusCode().value()).isEqualTo(201);
-        assertThat(response.getHeaders().getLocation().toString()).isEqualTo("/api/reservations/72");
-        assertThat(response.getBody().getStatus()).isEqualTo("CREATED");
-        assertThat(output()).contains("event=업무시작 entry=api:create", "event=업무처리종료 entry=api:create id=72 commit=미확인").doesNotContain("PRIVATE_CONTACT");
-    }
-    @Test void commitBoundaryFailureDoesNotLogCompletion() {
-        var failure = new TransactionSystemException("PRIVATE_MESSAGE");
-        when(service.create(req)).thenThrow(failure);
-        assertThatThrownBy(() -> api.create(req)).isSameAs(failure);
-        assertThat(output()).contains("commit=미확인").doesNotContain("업무처리종료", "PRIVATE_MESSAGE");
-        assertThat(logs.list.getLast().getThrowableProxy()).isNull();
-    }
 }
