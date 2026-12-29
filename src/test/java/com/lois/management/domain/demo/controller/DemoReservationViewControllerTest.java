@@ -36,7 +36,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 })
 @AutoConfigureMockMvc(addFilters = false)
 @Import(DemoDataService.class)
-class DemoReservationControllerTest {
+class DemoReservationViewControllerTest {
     @Autowired
     MockMvc mockMvc;
 

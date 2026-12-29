@@ -43,9 +43,9 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@WebMvcTest(ReservationController.class)
+@WebMvcTest(ReservationViewController.class)
 @Import(SecurityConfig.class)
-class ReservationControllerTest {
+class ReservationViewControllerTest {
     @Autowired MockMvc mockMvc;
     @MockitoBean ReservationService reservationService;
     @MockitoBean CakeMovementService cakeMovementService;

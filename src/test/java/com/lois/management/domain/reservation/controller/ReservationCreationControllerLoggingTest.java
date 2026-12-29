@@ -21,9 +21,9 @@ import static org.mockito.Mockito.when;
 
 class ReservationCreationControllerLoggingTest {
     ReservationService service = mock(ReservationService.class);
-    ReservationController web = new ReservationController(service, mock(CakeMovementService.class), mock(CakeService.class), mock(CakeProductionService.class));
+    ReservationViewController web = new ReservationViewController(service, mock(CakeMovementService.class), mock(CakeService.class), mock(CakeProductionService.class));
     ReservationApiController api = new ReservationApiController(service, mock(CakeMovementService.class));
-    Logger webLogger = (Logger) LoggerFactory.getLogger(ReservationController.class);
+    Logger webLogger = (Logger) LoggerFactory.getLogger(ReservationViewController.class);
     Logger apiLogger = (Logger) LoggerFactory.getLogger(ReservationApiController.class);
     ListAppender<ILoggingEvent> logs = new ListAppender<>();
     ReservationCreateReq req = new ReservationCreateReq(3L, "2026-10-16", "15:30", "PRIVATE_CONTACT", true);

@@ -14,7 +14,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -33,7 +34,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 @SessionAttributes("reserve")
 @Slf4j
-public class ReservationController {
+public class ReservationViewController {
     private final ReservationService reservationService;
     private final CakeMovementService cakeMovementService;
     private final CakeService cakeService;
@@ -275,37 +276,33 @@ public class ReservationController {
         return "cake/reservation/edit-reservation :: reservationEdit";
     }
 
-    @PatchMapping("/{id}") //케이크 예약(id) 수정 DB 업데이트 - 창을 닫고 목록을 다시 불러오는 일은 화면(JS)이 한다
-    public ResponseEntity<Void> update(@PathVariable("id") Long id, @ModelAttribute Reservation reservation) {
-        reservationService.update(id, reservation);
-        return ResponseEntity.noContent().build();
-    }
-
-    @PatchMapping("/{id}/pickup-toggle") // 픽업 상태 토글
-    public String togglePickup(@PathVariable("id") Long id, Model model) {
-//        reservationService.togglePickupStatus(id);
-
-        String requestId = "PICK-" + System.currentTimeMillis();
-//        cakeMovementService.pickupReservation(id, requestId);
-        cakeMovementService.togglePickupReservation(id, requestId);
 
 
-        Reservation updated = reservationService.findById(id);
-        model.addAttribute("r", updated);
+//    @PatchMapping("/{id}/pickup-toggle") // 픽업 상태 토글
+//    public String togglePickup(@PathVariable("id") Long id, Model model) {
+////        reservationService.togglePickupStatus(id);
+//
+//        String requestId = "PICK-" + System.currentTimeMillis();
+////        cakeMovementService.pickupReservation(id, requestId);
+//        cakeMovementService.togglePickupReservation(id, requestId);
+//
+//
+//        Reservation updated = reservationService.findById(id);
+//        model.addAttribute("r", updated);
+//
+//        // ✅ 픽업 버튼 fragment만 반환
+//        return "cake/reservation/reservation-dashboard :: pickupButton(r=${r})";
+//    }
 
-        // ✅ 픽업 버튼 fragment만 반환
-        return "cake/reservation/reservation-dashboard :: pickupButton(r=${r})";
-    }
-
-    @PatchMapping("/{id}/make-toggle") // 제작 상태 토글
-    public String toggleMake(@PathVariable("id") Long id, Model model) {
-        reservationService.toggleMakeStatus(id);
-        Reservation updated = reservationService.findById(id);
-        model.addAttribute("r", updated);
-
-        // ✅ 맛/제작 버튼 fragment만 반환
-        return "cake/reservation/reservation-dashboard :: makeButton(r=${r})";
-    }
+//    @PatchMapping("/{id}/make-toggle") // 제작 상태 토글
+//    public String toggleMake(@PathVariable("id") Long id, Model model) {
+//        reservationService.toggleMakeStatus(id);
+//        Reservation updated = reservationService.findById(id);
+//        model.addAttribute("r", updated);
+//
+//        // ✅ 맛/제작 버튼 fragment만 반환
+//        return "cake/reservation/reservation-dashboard :: makeButton(r=${r})";
+//    }
 
     @DeleteMapping("/{id}") //케이크 예약(id) 삭제 DB 업데이트
     public String delete(ReservationPageReq pageRequest, @PathVariable("id") Long id, Model model) {
@@ -454,13 +451,42 @@ public class ReservationController {
         return "cake/reservation/photo-reservation";
     }
 
-    @PostMapping("/photo/save")
-    @ResponseBody
-    public ResponseEntity<String> savePhotoReservations(@RequestBody List<Reservation> reservations) {
+    @PatchMapping("/{id}/make-toggle") // 제작 상태 토글
+    public String toggleMake(@PathVariable("id") Long id, Model model) {
+        reservationService.toggleMakeStatus(id);
+        Reservation updated = reservationService.findById(id);
+        model.addAttribute("r", updated);
 
-        System.out.println("예약 건수: " + reservations.size());
-        reservationService.createPhotoReservations(reservations);
+        // ✅ 맛/제작 버튼 fragment만 반환
+        return "reservation/dashboard :: makeButton(r=${r})";
+    }
 
-        return ResponseEntity.ok(reservations.size() + "건 저장 완료");
+    @PatchMapping("/{id}/pickup-toggle") // 픽업 상태 토글
+    public String togglePickup(@PathVariable("id") Long id, Model model, @RequestParam("rowNo") int rowNo,
+                               HttpServletResponse response) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+
+        log.info("[API] authType={} name={} authorities={}",
+                auth.getClass().getSimpleName(),
+                auth.getName(),
+                auth.getAuthorities());
+
+//        reservationService.togglePickupStatus(id);
+
+        String requestId = "RES-" + System.currentTimeMillis();
+        cakeMovementService.togglePickupReservation(id, requestId);
+
+        Reservation updated = reservationService.findById(id);
+        model.addAttribute("r", updated);
+        model.addAttribute("today", LocalDate.now());
+        model.addAttribute("rowNo", rowNo);
+
+        //케이크 제작 상태 조각 업데이트용 트리거
+        response.setHeader("HX-Trigger", "productionStatusChanged");
+
+        // ✅ 픽업 버튼 fragment만 반환
+//        return "reservation/reservation-dashboard :: pickupButton(r=${r})";
+//        return "reservation/reservation-dashboard :: rowFragment(r=${r}, rowNo=${rowNo})";
+        return "cake/reservation/fragments/reservation-row :: rowFragment(r=${r}, rowNo=${rowNo})";
     }
 }

@@ -58,7 +58,7 @@ class ReservationListUiTest {
         ThymeleafViewResolver views = new ThymeleafViewResolver();
         views.setTemplateEngine(engine);
         views.setCharacterEncoding("UTF-8");
-        mvc = new StandaloneMockMvcBuilder(new ReservationController(
+        mvc = new StandaloneMockMvcBuilder(new ReservationViewController(
                 service, movements, cakes, cakeProductionService)) {
             @Override
             protected Map<String, Object> extendMvcSingletons(jakarta.servlet.ServletContext servletContext) {

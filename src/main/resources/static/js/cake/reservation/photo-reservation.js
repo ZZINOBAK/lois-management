@@ -572,11 +572,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 headers[csrfHeader] = csrfToken;
             }
 
-            const response = await fetch('/reservations/photo/save', {
+            headers['Authorization'] = 'Bearer ' + await ensureToken();
+
+            const response = await fetch('/api/reservations/photo/save', {
                 method: 'POST',
                 headers,
                 body: JSON.stringify(reservations)
             });
+
+            if (response.status === 401) clearToken();
 
             if (!response.ok) {
                 throw new Error(`HTTP ${response.status}`);

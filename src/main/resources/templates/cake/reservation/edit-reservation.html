@@ -5,7 +5,7 @@
 <!-- 예약 대시보드 수정 창 내용. 디자인과 입력 방식(날짜·연락처)은 크리스마스 수정 창과 같은 클래스·속성을 쓴다.
      저장에 성공하면 reservation.js가 창을 닫고 보던 목록을 다시 불러온다 -->
 <form th:fragment="reservationEdit" class="christmas-edit" data-reservation-edit
-      th:hx-patch="@{/reservations/{id}(id=${r.id})}" hx-swap="none"
+      th:hx-patch="@{/api/reservations/{id}(id=${r.id})}" hx-swap="none"
       hx-disabled-elt="#reservation-edit-submit"
       th:attr="hx-confirm=${r.status == 'PICKED_UP' ? '픽업 완료된 건입니다. 저장하시겠습니까?' : null}">
     <header class="christmas-edit__head">
