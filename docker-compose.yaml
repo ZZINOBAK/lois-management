@@ -61,6 +61,27 @@ services:
     volumes:
       - ./lois-logs:/app/logs
 
+  # LOIS 데모 환경
+  lois-demo-app:
+    image: ghcr.io/zzinobak/lois-management:latest
+    restart: unless-stopped
+    mem_limit: 512m
+
+    depends_on:
+      lois-db:
+        condition: service_healthy
+
+    environment:
+      TZ: Asia/Seoul
+      SPRING_PROFILES_ACTIVE: demo
+      JAVA_TOOL_OPTIONS: "-Xmx256m"
+
+      DEMO_DB_URL: jdbc:mysql://lois-db:3306/lois_demo_db?serverTimezone=Asia/Seoul
+      DEMO_DB_PASSWORD: ${DEMO_DB_PASSWORD}
+      DEMO_JWT_SECRET: ${DEMO_JWT_SECRET}
+
+    volumes:
+      - ./lois-demo-logs:/app/logs
 
   # Reverse Proxy
   nginx:
@@ -69,6 +90,7 @@ services:
 
     depends_on:
       - lois-app
+      - lois-demo-app
 
     ports:
       - "80:80"

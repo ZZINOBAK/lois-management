@@ -64,7 +64,7 @@ jobs:
           script: |
             cd /home/ubuntu/lois-management
 
-            mkdir -p lois-logs
+            mkdir -p lois-logs lois-demo-logs
 
             docker compose -f docker-compose.yaml pull
             docker compose -f docker-compose.yaml up -d
