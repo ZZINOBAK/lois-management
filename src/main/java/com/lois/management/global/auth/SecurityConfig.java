@@ -101,10 +101,11 @@ public class SecurityConfig {
                                 "/reservations/**",
                                 "/cake-stocks/**",
                                 "/cake-production/**",
-                                "/cake-movement/**",
+                                "/cake-movements/**",
                                 "/stock-requests/**",
                                 "/items/**",
-                                "/auth/token"
+                                "/auth/token",
+                                "/sse/subscribe"
                         )
                         .hasAnyRole("ADMIN", "DEMO")
 
