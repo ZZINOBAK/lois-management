@@ -14,7 +14,13 @@
                 class="footer__demo-button"
                 th:unless="${@environment.acceptsProfiles('demo')}"
                 onclick="location.href='https://demo.lois-management.com/login'">
-            로이스 구경하기
+            데모 체험하기
+        </button>
+        <button type="button"
+                class="footer__demo-button"
+                th:if="${@environment.acceptsProfiles('demo')}"
+                onclick="location.href='https://lois-management.com/'">
+            체험 종료
         </button>
     </footer>
 </body>
