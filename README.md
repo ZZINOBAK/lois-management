@@ -3,7 +3,8 @@
 아르바이트 중인 카페의 케이크 예약·제작·픽업과 비품 발주 요청을 관리하는 웹 서비스입니다.<br>
 기획부터 개발, 배포까지 혼자 진행했고, 2025년 12월부터 근무 시 사용하며 개선하고 있습니다.
  
-- **서비스**: https://lois-management.com
+- **운영 서비스**: https://lois-management.com
+- **체험용 데모**: https://demo.lois-management.com
 - **기간**: 2025.11 ~ 2026.01 (초기 개발), 2026.05 ~ 현재 (기능 및 성능 개선)
 - **인원**: 1인 개발
  
@@ -52,7 +53,10 @@
  
 ## 배포 구조
  
-`main`에 push하면 GitHub Actions가 Docker 이미지를 빌드해 GHCR에 올리고, EC2에서 Docker Compose로 앱·MySQL·Nginx를 실행합니다.
+`main`에 push하면 GitHub Actions가 Docker 이미지를 빌드해 GHCR에 올리고,<br>
+EC2에서 Docker Compose로 앱·MySQL·Nginx를 실행합니다.<br>
+운영·데모 환경은 동일한 Docker 이미지를 사용하며,<br>
+애플리케이션 컨테이너와 데이터베이스를 분리하여 운영합니다.
  
 ## AI 도구 활용
  
