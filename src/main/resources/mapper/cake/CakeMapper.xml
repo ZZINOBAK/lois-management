@@ -27,4 +27,11 @@
         ORDER BY MIN(id)
     </select>
 
+    <!-- 로그용 케이크 맛 조회 -->
+    <select id="findFlavorById" parameterType="long" resultType="String">
+        SELECT flavor
+        FROM cakes
+        WHERE id = #{id}
+    </select>
+
 </mapper>

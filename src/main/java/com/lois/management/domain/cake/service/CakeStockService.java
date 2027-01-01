@@ -1,6 +1,7 @@
 package com.lois.management.domain.cake.service;
 
 import com.lois.management.domain.cake.CakeMovement;
+import com.lois.management.domain.cake.mapper.CakeMapper;
 import com.lois.management.domain.cake.mapper.CakeMovementMapper;
 import com.lois.management.domain.cake.mapper.CakeStockMapper;
 import com.lois.management.global.sse.DataChangedEvent;
@@ -33,17 +34,20 @@ public class CakeStockService {
     private final TransactionTemplate transactionTemplate;
     private final ApplicationEventPublisher eventPublisher;
     private final boolean stockResetEnabled;
+    private final CakeMapper cakeMapper;
 
     public CakeStockService(CakeStockMapper cakeStockMapper,
                             CakeMovementMapper cakeMovementMapper,
                             PlatformTransactionManager transactionManager,
                             ApplicationEventPublisher eventPublisher,
-                            @Value("${lois.stock-reset.enabled:true}") boolean stockResetEnabled) {
+                            @Value("${lois.stock-reset.enabled:true}") boolean stockResetEnabled,
+                            CakeMapper cakeMapper) {
         this.cakeStockMapper = cakeStockMapper;
         this.cakeMovementMapper = cakeMovementMapper;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
         this.eventPublisher = eventPublisher;
         this.stockResetEnabled = stockResetEnabled;
+        this.cakeMapper = cakeMapper;
     }
 
     // 매일 00:00(한국 시간) 재고를 모두 0으로 초기화한다.
@@ -116,6 +120,7 @@ public class CakeStockService {
         // 스톡 증가
         if (cakeStockMapper.increaseStock(cakeId, cakeSize) != 1) {
             // 스톡 증가 중 예외 발생
+            log.info("업무=제작완료 경로=web 결과=거절 사유=재고 증가 실패 cake_id={} cake_size={}", cakeId, cakeSize);
             throw new IllegalStateException("Expected exactly one stock row");
         }
 
@@ -123,8 +128,12 @@ public class CakeStockService {
         // 제작 완료 이력 저장
         if (cakeMovementMapper.insertStockMovement(cakeId, cakeSize, "PRODUCED", true, requestId) != 1) {
             // 제작 완료 이력 저장 중 예외 발생
+            log.info("업무=제작완료 경로=web 결과=거절 사유=이력 저장 실패 cake_id={} cake_size={}", cakeId, cakeSize);
             throw new IllegalStateException("Expected exactly one production movement");
         }
+
+        log.info("업무=제작완료 경로=web 결과=성공 맛={} cake_size={} 재고=증가 request_id={}",
+                cakeMapper.findFlavorById(cakeId), cakeSize, requestId);
     }
 
     @Transactional // 제작 취소
@@ -133,12 +142,14 @@ public class CakeStockService {
         Integer quantity = cakeStockMapper.findQuantityForUpdate(cakeId, cakeSize);
         if (quantity == null || quantity == 0) {
             // 재고 없음: 스톡 감소 불가
+            log.info("업무=제작취소 경로=web 결과=거절 사유=재고 없음 cake_id={} cake_size={}", cakeId, cakeSize);
             return false;
         }
 
         // 스톡 감소
         if (cakeStockMapper.decreaseStock(cakeId, cakeSize) != 1) {
             // 스톡 감소 중 예외 발생
+            log.info("업무=제작취소 경로=web 결과=거절 사유=재고 감소 실패 cake_id={} cake_size={}", cakeId, cakeSize);
             throw new IllegalStateException("Expected exactly one stock row");
         }
 
@@ -146,8 +157,12 @@ public class CakeStockService {
         // 제작 취소 이력 저장
         if (cakeMovementMapper.insertStockMovement(cakeId, cakeSize, "UNDO_PRODUCED", true, requestId) != 1) {
             // 제작 취소 이력 저장 중 예외 발생
+            log.info("업무=제작취소 경로=web 결과=거절 사유=이력 저장 실패 cake_id={} cake_size={}", cakeId, cakeSize);
             throw new IllegalStateException("Expected exactly one production movement");
         }
+
+        log.info("업무=제작취소 경로=web 결과=성공 맛={} cake_size={} 재고=감소 request_id={}",
+                cakeMapper.findFlavorById(cakeId), cakeSize, requestId);
         return true;
     }
 
@@ -160,6 +175,7 @@ public class CakeStockService {
         // 스톡 재고 있으면 스톡 감소
         if (stockChanged && cakeStockMapper.decreaseStock(cakeId, cakeSize) != 1) {
             // 스톡 감소 중 예외 발생
+            log.info("업무=현장판매 경로=web 결과=거절 사유=재고 감소 실패 cake_id={} cake_size={}", cakeId, cakeSize);
             throw new IllegalStateException("Expected exactly one stock row");
         }
 
@@ -167,7 +183,11 @@ public class CakeStockService {
         // 현장 판매 이력 저장
         if (cakeMovementMapper.insertStockMovement(cakeId, cakeSize, "ON_SITE_SOLD", stockChanged, requestId) != 1) {
             // 현장 판매 이력 저장 중 예외 발생
+            log.info("업무=현장판매 경로=web 결과=거절 사유=이력 저장 실패 cake_id={} cake_size={}", cakeId, cakeSize);
             throw new IllegalStateException("Expected exactly one on-site sale movement");
         }
+
+        log.info("업무=현장판매 경로=web 결과=성공 맛={} cake_size={} 재고={} request_id={}",
+                cakeMapper.findFlavorById(cakeId), cakeSize, stockChanged ? "감소" : "변경 없음", requestId);
     }
 }

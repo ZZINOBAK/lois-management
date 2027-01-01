@@ -10,8 +10,6 @@ public class MainController {
 
     @GetMapping("/")
     public String main() {
-
-        log.info("메인 페이지 진입");
         return "index";
     }
 

@@ -104,6 +104,7 @@ public abstract class AbstractCacheManager implements ReservationCacheManager {
             String hourlyKey = dto.resDate().toString() + ":" + dto.resTime().getHour(); //"2026-06-10:15"
             guard.initCounters(dailyKey, hourlyKey, dto.count());
         }
+
     }
 //    protected abstract void afterbringdata(List<ReservationCountDto> reservationCounts);
 

@@ -65,15 +65,12 @@ public class AuthApiController {
 
         // 세션당 1회 발급(재호출 시 같은 토큰 반환)
         String existing = (String) session.getAttribute("LOIS_ACCESS_TOKEN");
-        log.info("로이스액세스 토큰 확인 {}", existing);
         if (existing != null) {
             if (jwtTokenProvider.isValid(existing)) {
                 return ResponseEntity.ok(Map.of("accessToken", existing));
             }
             session.removeAttribute("LOIS_ACCESS_TOKEN"); // 만료면 제거
         }
-
-        log.info("여기");
 
         // TODO OAuth2 이식 후속 작업: 소셜 로그인 principal은 OAuth2User이므로 아래 강제 변환 시
         // ClassCastException이 발생할 수 있다. 현재는 기존 동작을 보존하고 principal 호환 처리를 보류한다.
@@ -110,12 +107,11 @@ public class AuthApiController {
                 && !"DEMO".equals(role)) {
             return ResponseEntity.status(403).build();
         }
-        log.info("여기222222");
 
         String token = jwtTokenProvider.createToken(username, role);
+        session.setAttribute("LOIS_ACCESS_TOKEN", token);
 
         log.info("!!!토큰 생성 완료!!");
-        session.setAttribute("LOIS_ACCESS_TOKEN", token);
         return ResponseEntity.ok(Map.of("accessToken", token));
     }
 

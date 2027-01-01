@@ -3,6 +3,7 @@ package com.lois.management.domain.reservation.service.limiter.impl;
 import com.lois.management.domain.reservation.service.limiter.AbstractInMemoryReservationLimiter;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -13,6 +14,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 //@Component("atomicConcurrencyGuard")
 @RequiredArgsConstructor
 @Getter
+@Slf4j
 public class AtomicInMemoryReservationLimiter extends AbstractInMemoryReservationLimiter {
 
 //    private final ReservationMapper reservationMapper;
@@ -44,7 +46,7 @@ public class AtomicInMemoryReservationLimiter extends AbstractInMemoryReservatio
         dailyReservationCounter.clear();
         hourlyReservationCounter.clear();
 
-        System.out.println("🧹 Local Cache Counter 초기화 완료");
+        log.info("Local Cache Counter 초기화 완료");
 
     }
 

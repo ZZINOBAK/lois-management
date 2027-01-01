@@ -242,11 +242,11 @@ public class CakeMovementService {
         Map<Integer, Map<Long, Integer>> toMake = calcToMakeMap(bizDate);
         Map<Integer, Map<Long, Integer>> extraStock = calcExtraStockMap(bizDate);
 
-        log.info("[productionStatus] demand={}", demand);
-        log.info("[productionStatus] produced={}", produced);
-        log.info("[productionStatus] pickupReady={}", pickupReady);
-        log.info("[productionStatus] toMake={}", toMake);
-        log.info("[productionStatus] extraStock={}", extraStock);
+//        log.info("[productionStatus] demand={}", demand);
+//        log.info("[productionStatus] produced={}", produced);
+//        log.info("[productionStatus] pickupReady={}", pickupReady);
+//        log.info("[productionStatus] toMake={}", toMake);
+//        log.info("[productionStatus] extraStock={}", extraStock);
 
         return new ProductionStatus(
                 demand,

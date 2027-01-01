@@ -75,6 +75,7 @@ public class ReservationApiController {
     public ResponseEntity<Void> pickup(@PathVariable("id") Long id) {
         if (id <= 0) {
             // 유효성 검사 실패
+            log.info("업무=픽업완료 경로=api 결과=거절 사유=잘못된 예약 id reservation_id={}", id);
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid reservation ID");
         }
 
@@ -91,11 +92,13 @@ public class ReservationApiController {
                                              @RequestParam("cancelReason") String cancelReason) {
         if (id <= 0) {
             // 유효성 검사 실패
+            log.info("업무=픽업취소 경로=api 결과=거절 사유=잘못된 예약 id reservation_id={}", id);
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid reservation ID");
         }
 
         // 취소 이유는 둘 중 하나여야 함.
         if (!"MISTAKE".equals(cancelReason) && !"RETURNED".equals(cancelReason)) {
+            log.info("업무=픽업취소 경로=api 결과=거절 사유=잘못된 취소 사유 값 reservation_id={}", id);
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid pickup cancellation reason");
         }
         // 예약 상태가 RESERVED이고 이미 취소된 경우 false

@@ -1,6 +1,7 @@
 package com.lois.management.domain.reservation.service.limiter;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -10,6 +11,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 // 추상클래스 = 코드 재사용
 @RequiredArgsConstructor
+@Slf4j
 public abstract class AbstractReservationLimiter implements ReservationLimiter {
 
     private final Map<String, AtomicBoolean> isClosedMap = new ConcurrentHashMap<>();
@@ -24,52 +26,56 @@ public abstract class AbstractReservationLimiter implements ReservationLimiter {
 
     // 자식들이 만석을 감지하면 외부에서 이 리모컨을 눌러 팻말을 잠급니다.
     protected final void closeSlot(String cacheKey) {
-        isClosedMap.computeIfAbsent(cacheKey, k -> new AtomicBoolean(false)).set(true);
-        System.out.println("[" + Thread.currentThread().getName() + "] 🚨 마감 완료! 대상: " + cacheKey);
+        AtomicBoolean closed = isClosedMap.computeIfAbsent(
+                cacheKey, key -> new AtomicBoolean(false));
+
+        if (!closed.getAndSet(true)) {
+            log.info("예약 슬롯 마감 cacheKey={}", cacheKey);
+        }
     }
 
     // 💡 [여기에 추가] 닫혔던 팻말을 다시 활짝 열어주는 오프너 메서드
     public final void openSlot(String cacheKey) {
-        // 맵에 키가 존재할 때만 꺼내서 false(개방)로 바꿉니다.
-        // 만약 초기화 시점이라 맵에 아예 없었다면, 새로 false 객체를 만들어 넣어줍니다.
-        isClosedMap.computeIfAbsent(cacheKey, k -> new AtomicBoolean(false)).set(false);
-        System.out.println("[" + Thread.currentThread().getName() + "] 🔓 개방 완료! 대상: " + cacheKey);
+        isClosedMap.computeIfAbsent(cacheKey, key -> new AtomicBoolean(false))
+                .set(false);
+
+        log.info("예약 슬롯 개방 cacheKey={}", cacheKey);
     }
 
     public final void clearClosedFlags() {
         isClosedMap.clear();
-        System.out.println("🧹 모든 마감 플래그 초기화 완료");
+        log.info("모든 예약 슬롯의 마감 플래그 초기화 완료");
     }
 
     public final void clearPastClosedFlags(LocalDate today) {
         this.isClosedMap.keySet().removeIf(key -> {
             try {
-                // 시간대 키("2026-06-10:15")와 당일 키("2026-06-10")가 섞여 있을 수 있으므로
-                // 콜론(:) 기준으로 쪼개서 무조건 앞쪽 날짜만 파싱합니다.
+                // 날짜 키와 시간대 키 모두 콜론 앞부분이 날짜입니다.
                 String datePart = key.split(":")[0];
                 LocalDate cacheDate = LocalDate.parse(datePart);
 
-                return cacheDate.isBefore(today); // 오늘 이전 과거 날짜면 맵에서 자동 삭제
+                return cacheDate.isBefore(today);
             } catch (Exception e) {
-                return false; // 에러 나면 안전하게 패스
+                return false;
             }
         });
-        System.out.println("🧹 [동시성 차단벽] 오늘 이전의 과거 마감 팻말(Flag) 청소 완료!");
+
+        log.info("이전 날짜의 예약 슬롯 마감 플래그 정리 완료 today={}", today);
     }
 
     protected final boolean tryCheckFlag(LocalDate date, LocalTime time) {
         String dailyCacheKey = date.toString() + ":DAILY";
         String hourlyCacheKey = date.toString() + ":" + time.getHour();
 
-        // [거름망 1] 당일 전체 마감 팻말 확인 (0ms 초고속 패스)
-        if (enableFastFail && isClosedMap.computeIfAbsent(dailyCacheKey, k -> new AtomicBoolean(false)).get()) {
-            System.out.println("[" + Thread.currentThread().getName() + "] 🛡️ [당일 입구컷] DB 안 가고 튕겨냄");
+        if (enableFastFail
+                && isClosedMap.computeIfAbsent(dailyCacheKey, key -> new AtomicBoolean(false)).get()) {
+            log.debug("당일 마감으로 예약 요청 차단 cacheKey={}", dailyCacheKey);
             return false;
         }
 
-        // [거름망 2] 시간대별 마감 팻말 확인
-        if (enableFastFail && isClosedMap.computeIfAbsent(hourlyCacheKey, k -> new AtomicBoolean(false)).get()) {
-            System.out.println("[" + Thread.currentThread().getName() + "] 🛡️ [시간대 입구컷] DB 안 가고 튕겨냄");
+        if (enableFastFail
+                && isClosedMap.computeIfAbsent(hourlyCacheKey, key -> new AtomicBoolean(false)).get()) {
+            log.debug("시간대 마감으로 예약 요청 차단 cacheKey={}", hourlyCacheKey);
             return false;
         }
 
@@ -84,12 +90,10 @@ public abstract class AbstractReservationLimiter implements ReservationLimiter {
 
         boolean accepted;
         try {
-            System.out.println("플래그 체크 시작");
+            log.debug("플래그 체크 resDate={} resTime={}", resDate, resTime);
             if (!tryCheckFlag(resDate, resTime)) {
-                System.out.println("플래그 걸려있음");
                 accepted = false;
             } else {
-                System.out.println("플래그 안걸려있음. 예약 진행.");
                 accepted = doTryAcceptReservation(resDate, resTime);
             }
         } catch (RuntimeException | Error e) {
