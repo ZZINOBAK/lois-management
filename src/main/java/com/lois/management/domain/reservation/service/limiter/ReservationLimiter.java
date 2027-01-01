@@ -5,6 +5,6 @@ import java.time.LocalTime;
 
 // 인터페이스 = 역할
 public interface ReservationLimiter {
-    boolean tryAcquireSlot(LocalDate resDate, LocalTime resTime);
+    boolean tryAcceptReservation(LocalDate resDate, LocalTime resTime);
 
 }

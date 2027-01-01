@@ -14,4 +14,7 @@ public interface ReservationCacheManager {
 
     /* 현재 날짜 이전 예약건에 대한 캐시 삭제 */
     void clearPastCache(LocalDate date, LocalTime time);
+
+    /* 주기적으로 예약 카운트를 DB 기준으로 다시 맞춤 */
+    void resyncCache();
 }

@@ -103,7 +103,9 @@ public class AuthApiController {
         String username = employee.getEmployeeName();
         String role = employee.getRole();
 
-        if (!"ADMIN".equals(role) && !"STAFF".equals(role)) {
+        if (!"ADMIN".equals(role)
+                && !"STAFF".equals(role)
+                && !"DEMO".equals(role)) {
             return ResponseEntity.status(403).build();
         }
 

@@ -93,7 +93,7 @@ class CakeProductionControllerTest {
             assertThat(html).contains("data-cake-id=\"" + id + "\"");
         }
         assertThat(html).contains("data-flavor-code=\"FIG\"", "data-flavor-code=\"VANILLA\"",
-                "data-produce-url=\"/cake-stocks/produce\"", "data-production-action=\"other\"",
+                "data-produce-url=\"/cake-stocks/produce\"", "data-production-action=\"produce\"",
                 "/css/cake/cake-production.css", "/js/cake/cake-production.js", "/js/auth/auth-common.js",
                 "content=\"X-CSRF-TOKEN\"", "role=\"status\"");
         assertThat(html).containsPattern("name=\"_csrf\" content=\"[^\"]+\"");
@@ -103,7 +103,6 @@ class CakeProductionControllerTest {
         assertThat(html).contains("data-cancel-url=\"/cake-stocks/produce-cancel\"",
                 "aria-label=\"가나슈 2호 1개 제작 취소\"");
         assertThat(html.split("data-production-action=\"cancel\"", -1)).hasSize(6);
-        assertThat(html).doesNotContain("aria-label=\"기타 2호 1개 제작 취소\"");
         verify(reservations).findAllCakeFlavor();
         Path preview = Path.of("build/reports/cake-production-preview.html");
         Files.createDirectories(preview.getParent());
@@ -111,14 +110,14 @@ class CakeProductionControllerTest {
     }
 
     @Test
-    void tableEntriesRemainVisibleAndExistingOtherDoesNotDuplicate() throws Exception {
+    void customCakeCanBeProducedLikeOtherFlavors() throws Exception {
         when(reservations.findAllCakeFlavor()).thenReturn(List.of(
-                cake(20L, "딸기", "STRAWBERRY"), cake(30L, "기타", "CUSTOM")));
+                cake(20L, "딸기", "STRAWBERRY"), cake(30L, "커스텀", "CUSTOM")));
         String html = render();
         assertThat(html).contains("data-cake-id=\"20\"", "data-flavor=\"딸기\"");
-        assertThat(html.split("data-production-action=\"other\"", -1)).hasSize(2);
-        assertThat(html.split("data-production-action=\"cancel\"", -1)).hasSize(2);
-        assertThat(html).doesNotContain("aria-label=\"기타 2호 1개 제작 취소\"");
+        assertThat(html.split("data-production-action=\"produce\"", -1)).hasSize(3);
+        assertThat(html.split("data-production-action=\"cancel\"", -1)).hasSize(3);
+        assertThat(html).contains("aria-label=\"커스텀 2호 1개 제작 취소\"").doesNotContain("준비 중");
     }
 
     @Test
@@ -239,14 +238,14 @@ class CakeProductionControllerTest {
     @Test
     void cardsShowCurrentStockAndZeroWithoutSizeOrIncrementLabels() throws Exception {
         when(reservations.findAllCakeFlavor()).thenReturn(List.of(
-                cake(1L, "가나슈", "GANACHE"), cake(2L, "모카", "MOKA"), cake(3L, "기타", "CUSTOM")));
+                cake(1L, "가나슈", "GANACHE"), cake(2L, "모카", "MOKA"), cake(3L, "커스텀", "CUSTOM")));
         when(production.findTodayProductionNeeds()).thenReturn(List.of(need("가나슈", 7), need("모카", 9)));
         String html = render();
         String cards = html.substring(html.indexOf("class=\"cake-production-grid\""), html.indexOf("<aside"));
         assertThat(cards).contains("aria-label=\"가나슈 현재 수량\"", "aria-label=\"모카 현재 수량\"",
                 ">1</span>", ">0</span>");
-        assertThat(cards.split("data-card-stock", -1)).hasSize(3);
-        assertThat(cards).doesNotContain("2호 · +1", ">7</span>", ">9</span>", "aria-label=\"기타 현재 수량\"");
+        assertThat(cards.split("data-card-stock", -1)).hasSize(4);
+        assertThat(cards).doesNotContain("2호 · +1", ">7</span>", ">9</span>");
     }
 
     private CakeProductionNeedDto need(String flavor, int required) {

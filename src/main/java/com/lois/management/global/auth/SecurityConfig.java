@@ -96,8 +96,21 @@ public class SecurityConfig {
                         ).permitAll()
                         .requestMatchers("/auth/pending").authenticated()
                         .requestMatchers("/api/**").denyAll()
-                        .requestMatchers("/reservations/**", "/cake-movement/**", "/stock-requests/**", "/items/**", "/cake-stocks/**", "/cake-production/**")
-                        .hasAnyRole("ADMIN")
+                        .requestMatchers("/sms/**", "/gemini/**")
+                        .hasRole("ADMIN")
+
+                        .requestMatchers(
+                                "/reservations/**",
+                                "/cake-stocks/**",
+                                "/cake-production/**",
+                                "/cake-movements/**",
+                                "/stock-requests/**",
+                                "/items/**",
+                                "/auth/token",
+                                "/sse/subscribe"
+                        )
+                        .hasAnyRole("ADMIN", "DEMO")
+
                         .anyRequest().hasAnyRole("ADMIN")
                 )
 

@@ -25,6 +25,7 @@ public class Reservation {
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private LocalDateTime pickedUpAt;
+    private LocalDateTime deletedAt;
 
     private String cakeFlavor;
     private int rowNumber;

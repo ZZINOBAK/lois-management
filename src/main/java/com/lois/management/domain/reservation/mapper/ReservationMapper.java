@@ -41,6 +41,18 @@ public interface ReservationMapper {
 
     int updateStatus(@Param("id") Long id, @Param("status")String reserved);
 
+    void softDelete(Long id);
+
+    // 삭제된 예약 목록 (최근에 삭제한 순서, 한 페이지)
+    List<Reservation> findDeleted(ReservationPageReq pageRequest);
+
+    int countDeleted();
+
+    Reservation findDeletedById(Long id);
+
+    // 예약 복구 (삭제 시각을 비움)
+    int restore(Long id);
+
     void delete(Long id);
 
     void sortByPickUpTime();
@@ -88,4 +100,10 @@ public interface ReservationMapper {
 
     //2026.06.09 캐시 초기화용 쿼리 추가
     List<ReservationCountDto> countReservationsBetween(@Param("startDate") LocalDate startDate, @Param("endDate") LocalDate endDate);
+
+    // 크리스마스 예약 화면
+    List<Reservation> findChristmasList(@Param("date") LocalDate date, @Param("waiting") boolean waiting,
+                                        @Param("pickupOrder") boolean pickupOrder);
+
+    List<ReservationCountDto> countChristmasByHour(@Param("startDate") LocalDate startDate, @Param("endDate") LocalDate endDate);
 }

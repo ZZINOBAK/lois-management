@@ -47,7 +47,7 @@ public abstract class AbstractReservationLimiter implements ReservationLimiter {
         log.info("모든 예약 슬롯의 마감 플래그 초기화 완료");
     }
 
-    public final void deletePastSlot(LocalDate today) {
+    public final void clearPastClosedFlags(LocalDate today) {
         this.isClosedMap.keySet().removeIf(key -> {
             try {
                 // 날짜 키와 시간대 키 모두 콜론 앞부분이 날짜입니다.
@@ -83,17 +83,41 @@ public abstract class AbstractReservationLimiter implements ReservationLimiter {
     }
 
 
+
     @Override
-    public final boolean tryAcquireSlot(LocalDate resDate, LocalTime resTime) {
-        if (!tryCheckFlag(resDate, resTime)) {
-            return false;
+    public final boolean tryAcceptReservation(LocalDate resDate, LocalTime resTime) {
+        beforeAcceptReservation();
+
+        boolean accepted;
+        try {
+            log.debug("플래그 체크 resDate={} resTime={}", resDate, resTime);
+            if (!tryCheckFlag(resDate, resTime)) {
+                accepted = false;
+            } else {
+                accepted = doTryAcceptReservation(resDate, resTime);
+            }
+        } catch (RuntimeException | Error e) {
+            abortAcceptReservation();
+            throw e;
         }
 
-        log.debug("슬롯 확보 시도 resDate={} resTime={}", resDate, resTime);
-        return doTryAcquireSlot(resDate, resTime);
+        afterAcceptReservation();
+        return accepted;
     }
 
-    protected abstract boolean doTryAcquireSlot(LocalDate resDate, LocalTime resTime);
+    protected abstract boolean doTryAcceptReservation(LocalDate resDate, LocalTime resTime);
+
+    // 예약 접수 직전에 호출된다. 기본은 아무것도 하지 않는다.
+    protected void beforeAcceptReservation() {
+    }
+
+    // 예약 접수가 끝난 뒤(성공·실패 모두) 호출된다. 기본은 아무것도 하지 않는다.
+    protected void afterAcceptReservation() {
+    }
+
+    // 예약 접수 도중 예외가 나면 호출된다. 기본은 아무것도 하지 않는다.
+    protected void abortAcceptReservation() {
+    }
 
 }
 

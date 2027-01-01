@@ -9,11 +9,19 @@
 <!--                th:onclick="${isDemo} ? @{/} : @{/demo}"-->
 <!--                th:text="${isDemo} ? '로이스 메인으로 가기' : '로이스 구경하기'">-->
 
-            <button type="button"
-                    th:onclick=showPreparing()>
-            로이스 구경하기
+        <span>© Lois by Auntie Jin</span>
+        <button type="button"
+                class="footer__demo-button"
+                th:unless="${@environment.acceptsProfiles('demo')}"
+                onclick="location.href='https://demo.lois-management.com/login'">
+            데모 체험하기
         </button>
-        © Lois by Auntie Jin
+        <button type="button"
+                class="footer__demo-button"
+                th:if="${@environment.acceptsProfiles('demo')}"
+                onclick="location.href='https://lois-management.com/'">
+            체험 종료
+        </button>
     </footer>
 </body>
 </html>

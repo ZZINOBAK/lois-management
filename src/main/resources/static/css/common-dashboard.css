@@ -57,7 +57,7 @@
           align-items: center;
           justify-content: center;
           height: 40px;
-          padding: 0 20px;
+          padding: 0 19px;
           background: var(--surface);
           border: none;
           border-radius: var(--radius-cta);

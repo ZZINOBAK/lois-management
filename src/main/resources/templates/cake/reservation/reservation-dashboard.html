@@ -72,8 +72,11 @@
                                 hx-vals='{"range":"all"}'>
                                 전체
                             </button>
-                            <button class="chip" type="button" data-stock-panel-toggle aria-expanded="false"
-                                aria-controls="reservation-stock-panel">제작현황</button>
+                            <button class="chip" type="button" data-range="christmas" aria-pressed="false"
+                                hx-get="/reservations/christmas" hx-target="#list" hx-swap="innerHTML"
+                                hx-vals='{"range":"christmas"}'>
+                                <img class="chip-image" th:src="@{/images/charlotte-snowflake.png}" alt="크리스마스">
+                            </button>
                             <div id="date-popover" class="date-popover hidden">
                                 <input type="date" id="pickDate" name="date" hx-get="/reservations/list"
                                     hx-target="#list" hx-swap="innerHTML" hx-trigger="change"
@@ -101,21 +104,47 @@
                     </div>
                 </div>
 
-                <section id="reservation-stock-panel" class="reservation-stock-panel" data-stock-panel hidden
-                    aria-labelledby="reservation-stock-panel-title"
-                    th:attr="data-needs-url=@{/cake-production/production-needs},data-produce-url=@{/cake-stocks/produce},data-cancel-url=@{/cake-stocks/produce-cancel}">
-                    <h3 id="reservation-stock-panel-title">제작현황
-                        <span class="reservation-stock-size-toggle" role="group" aria-label="제작 호수 선택">
-                            <button type="button" class="reservation-stock-size-option" data-stock-size="1" aria-pressed="false">1호</button>
-                            <button type="button" class="reservation-stock-size-option" data-stock-size="2" aria-pressed="true">2호</button>
-                        </span>
-                    </h3>
-                    <p data-stock-panel-status role="status" aria-live="polite"></p>
-                    <div class="reservation-stock-panel-grid" data-stock-panel-items></div>
-                </section>
-
                 <div class="reservation-dashboard-layout">
                     <div class="reservation-dashboard-production">
+                        <!-- 오늘 예약: 평소에는 미픽업·픽업·총만, 누르면 맛별로 펼쳐진다. 제작현황이 받아 온 수량으로 reservation-stock-panel.js가 채운다 -->
+                        <details class="today-reservations" data-today-reservations>
+                            <summary>
+                                <span class="today-reservations__title">오늘 예약</span>
+                                <span class="today-reservations__totals">
+                                    <span class="is-main">미픽업 <b data-today-not-picked-up>-</b></span>
+                                    <span>픽업 <b data-today-picked-up>-</b></span>
+                                    <span>총 <b data-today-total>-</b></span>
+                                </span>
+                            </summary>
+                            <ul class="today-reservations__flavors" data-today-flavors></ul>
+                        </details>
+                        <section id="reservation-stock-panel" class="reservation-stock-panel" data-stock-panel
+                            aria-labelledby="reservation-stock-panel-title"
+                            th:attr="data-needs-url=@{/cake-production/production-needs},data-produce-url=@{/cake-stocks/produce},data-cancel-url=@{/cake-stocks/produce-cancel}">
+                            <h3 id="reservation-stock-panel-title">제작현황
+                                <span class="reservation-stock-size-toggle" role="group" aria-label="제작 호수 선택">
+                                    <button type="button" class="reservation-stock-size-option" data-stock-size="1" aria-pressed="false">1호</button>
+                                    <button type="button" class="reservation-stock-size-option" data-stock-size="2" aria-pressed="true">2호</button>
+                                </span>
+                            </h3>
+                            <p data-stock-panel-status role="status" aria-live="polite"></p>
+                            <div class="reservation-stock-panel-grid" data-stock-panel-items></div>
+                        </section>
+                        <!-- 오늘 여분: 제작현황이 받아 온 수량으로 reservation-stock-panel.js가 채운다 -->
+                        <section class="reservation-stock-panel reservation-extra-stock"
+                            aria-labelledby="reservation-extra-stock-title">
+                            <h3 id="reservation-extra-stock-title">오늘 여분</h3>
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th scope="col">맛</th>
+                                        <th scope="col">2호</th>
+                                        <th scope="col">1호</th>
+                                    </tr>
+                                </thead>
+                                <tbody data-extra-stock-items></tbody>
+                            </table>
+                        </section>
                         <!-- ✅ 생산 계획 카드 조각: 여기부터 -->
                         <div th:replace="~{cake/production/fragments/production-status :: productionStatus}">
                         </div>
@@ -156,29 +185,56 @@
                                     <div>시간</div>
                                     <div>맛</div>
                                     <div>호수</div>
-                                    <div>결제</div>
-                                    <div>픽업</div>
+                                    <div>예약 상태</div>
+                                    <div>결제·픽업</div>
                                     <div>뒤 4자리</div>
                                 </div>
                                 <!-- 행 반복 -->
                                 <!--  조각 insert rowFragment(r) -->
-                                <div th:each="r, stat : ${reservations}" th:with="rowNo=${stat.count}"
+                                <!-- 연번: 전체 탭은 앞 페이지 건수(offset)만큼 이어서 매긴다 -->
+                                <div th:each="r, stat : ${reservations}"
+                                    th:with="rowNo=${stat.count + (reservationPageReq != null and reservationPageReq.totalPage > 0 ? reservationPageReq.offset : 0)}"
                                     th:insert="~{cake/reservation/fragments/reservation-row :: rowFragment(r=${r}, rowNo=${rowNo})}">
 
                                 </div>
-                                <!-- ✅ 오늘(scope == 'today')일 때만 인쇄 버튼 보이기 -->
-                                <div th:if="${range == 'today' or range == 'date'}" class="list-print-actions">
-                                    <button type="button" class="chip"
-                                        th:onclick="|window.open('@{/reservations/print(range=${range}, date=${date})}', '_blank')|">
-                                        <span th:text="${range == 'today' ? '오늘 케이크 리스트 인쇄' : '선택일 케이크 리스트 인쇄'}"></span>
-                                    </button>
+                                <!-- 목록 아래: 왼쪽은 삭제된 예약, 오른쪽은 인쇄 -->
+                                <div class="list-bottom-actions">
+                                    <button type="button" class="chip" hx-get="/reservations/deleted"
+                                        hx-target="#deleted-reservations-dialog" hx-swap="innerHTML">삭제된 예약</button>
+                                    <!-- ✅ 오늘(scope == 'today')일 때만 인쇄 버튼 보이기 -->
+                                    <div th:if="${range == 'today' or range == 'date'}" class="list-print-actions">
+                                        <button type="button" class="chip"
+                                            th:onclick="|window.open('@{/reservations/print(range=${range}, date=${date})}', '_blank')|">
+                                            <span th:text="${range == 'today' ? '오늘 케이크 리스트 인쇄' : '선택일 케이크 리스트 인쇄'}"></span>
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
+                            <!-- 페이지 이동: totalPage는 전체 조회(findAll)에서만 계산되므로 다른 탭에는 나오지 않는다. 이동 후 목록 맨 위로 스크롤한다 -->
+                            <nav th:if="${reservationPageReq != null and reservationPageReq.totalPage > 1}"
+                                th:with="p=${reservationPageReq}" class="list-pagination" aria-label="예약 목록 페이지">
+                                <button type="button" class="list-pagination__btn" th:disabled="${p.page <= 1}"
+                                    hx-get="/reservations/list" hx-target="#list" hx-swap="innerHTML show:#list:top"
+                                    th:attr="hx-vals=|{&quot;range&quot;:&quot;all&quot;,&quot;page&quot;:${p.page - 1}}|">‹ 이전</button>
+                                <button type="button" class="list-pagination__btn"
+                                    th:each="no : ${#numbers.sequence(p.startPage, p.endPage, 1)}" th:text="${no}"
+                                    hx-get="/reservations/list" hx-target="#list" hx-swap="innerHTML show:#list:top"
+                                    th:attr="hx-vals=|{&quot;range&quot;:&quot;all&quot;,&quot;page&quot;:${no}}|,aria-current=${no == p.page ? 'page' : null}"></button>
+                                <button type="button" class="list-pagination__btn" th:disabled="${p.page >= p.totalPage}"
+                                    hx-get="/reservations/list" hx-target="#list" hx-swap="innerHTML show:#list:top"
+                                    th:attr="hx-vals=|{&quot;range&quot;:&quot;all&quot;,&quot;page&quot;:${p.page + 1}}|">다음 ›</button>
+                            </nav>
                         </div>
                     </div>
                 </div>
             </section>
         </main>
+
+        <!-- 예약 수정 창: 수정 버튼을 누르면 서버가 채운 edit-reservation.html 조각이 들어온다 -->
+        <dialog id="reservation-edit-dialog" class="christmas-edit-dialog" aria-label="예약 수정"></dialog>
+
+        <!-- 삭제된 예약 창: 버튼을 누르면 서버가 채운 deleted-reservations.html 조각이 들어온다 -->
+        <dialog id="deleted-reservations-dialog" class="deleted-dialog" aria-labelledby="deleted-dialog-title"></dialog>
 
         <!-- 공통 푸터 -->
         <footer th:replace="~{fragments/footer :: footer}"></footer>
@@ -199,6 +255,25 @@
             </div>
         </div>
     </div>
+    <!-- 복구 확인 창: 삭제 확인 모달과 같은 스타일. 삭제된 예약 창(dialog) 위에 떠야 해서 dialog로 둔다 -->
+    <dialog class="confirm-modal__content restore-confirm" data-restore-confirm aria-labelledby="restore-confirm-text">
+        <p id="restore-confirm-text" class="confirm-modal__text" tabindex="-1" autofocus>이 예약을 복구하시겠어요?</p>
+        <div class="confirm-modal__actions">
+            <button type="button" class="confirm-modal__btn confirm-modal__btn--yes" data-restore-yes>예</button>
+            <button type="button" class="confirm-modal__btn confirm-modal__btn--no" data-restore-no>아니오</button>
+        </div>
+    </dialog>
+    <!-- 결제 확인·픽업 창: 내용은 누른 예약의 상세 행 정보로 reservation-pickup.js가 채운다 -->
+    <dialog class="pickup-dialog" data-pickup-dialog aria-labelledby="pickup-dialog-title">
+        <p class="pickup-dialog__paid" data-pickup-dialog-paid></p>
+        <h2 id="pickup-dialog-title" tabindex="-1" autofocus><span data-pickup-dialog-title></span> <span data-pickup-dialog-size></span></h2>
+        <p class="pickup-dialog__contact" data-pickup-dialog-contact></p>
+        <p class="pickup-dialog__memo" data-pickup-dialog-memo hidden><b>메모:</b> <span data-pickup-dialog-note></span></p>
+        <div class="pickup-dialog__actions">
+            <button type="button" class="pickup-dialog__close" data-pickup-dismiss>닫기</button>
+            <button type="button" class="pickup-dialog__confirm" data-pickup-confirm>픽업 완료</button>
+        </div>
+    </dialog>
     <!-- 픽업 취소 모달 -->
     <dialog class="pickup-cancel-dialog" data-pickup-cancel-dialog aria-labelledby="pickup-cancel-title">
         <h2 id="pickup-cancel-title">픽업을 취소하는 이유를 선택해 주세요</h2>

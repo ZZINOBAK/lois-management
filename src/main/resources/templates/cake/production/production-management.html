@@ -39,52 +39,66 @@
                  th:with="cardNeed=${productionNeeds.?[cakeId == #vars.c.id and cakeSize == 2]},
                           cardNeedOne=${productionNeeds.?[cakeId == #vars.c.id and cakeSize == 1]}">
             <button type="button" class="cake-production-cancel"
-                    th:unless="${c.code == 'CUSTOM' or c.flavor == '기타'}"
                     th:attr="data-cake-id=${c.id},data-flavor=${c.flavor},
                              aria-label=|${c.flavor} 2호 1개 제작 취소|"
                     data-production-action="cancel"><span aria-hidden="true">−</span></button>
             <button type="button" class="cake-production-button"
-                    th:attr="data-cake-id=${c.id},data-flavor=${c.flavor},data-flavor-code=${c.code},
-                             data-production-action=${c.code == 'CUSTOM' or c.flavor == '기타' ? 'other' : 'produce'}">
+                    th:attr="data-cake-id=${c.id},data-flavor=${c.flavor},data-flavor-code=${c.code}"
+                    data-production-action="produce">
                 <span class="cake-production-flavor" th:text="${c.flavor}">가나슈</span>
                 <span class="cake-production-stock" data-card-stock
-                      th:unless="${c.code == 'CUSTOM' or c.flavor == '기타'}"
                       th:attr="data-cake-id=${c.id},data-cake-size=2,aria-label=|${c.flavor} 현재 수량|,
                                data-stock-one=${#lists.isEmpty(cardNeedOne) ? 0 : cardNeedOne[0].stockQuantity},
-                               data-stock-two=${#lists.isEmpty(cardNeed) ? 0 : cardNeed[0].stockQuantity}"
+                               data-stock-two=${#lists.isEmpty(cardNeed) ? 0 : cardNeed[0].stockQuantity},
+                               data-reserved-one=${#lists.isEmpty(cardNeedOne) ? 0 : cardNeedOne[0].totalReservationQuantity},
+                               data-reserved-two=${#lists.isEmpty(cardNeed) ? 0 : cardNeed[0].totalReservationQuantity}"
                       th:text="${#lists.isEmpty(cardNeed) ? 0 : cardNeed[0].stockQuantity}">0</span>
-                <span class="cake-production-button-note"
-                      th:if="${c.code == 'CUSTOM' or c.flavor == '기타'}">준비 중</span>
+                <!-- 선택한 호수의 오늘 총 예약 수 (픽업 완료 포함) -->
+                <span class="cake-production-reserved">오늘 예약 <b data-card-reserved
+                      th:attr="data-cake-id=${c.id}"
+                      th:text="${#lists.isEmpty(cardNeed) ? 0 : cardNeed[0].totalReservationQuantity}">0</b></span>
             </button>
             </div>
-            <button type="button" class="cake-production-button"
-                    th:if="${#lists.isEmpty(cakes.?[code == 'CUSTOM' or flavor == '기타'])}"
-                    data-production-action="other" data-flavor-code="CUSTOM">
-                <span class="cake-production-flavor">기타</span>
-                <span class="cake-production-button-note">준비 중</span>
-            </button>
         </div>
         <aside class="cake-production-reservations" aria-labelledby="production-reservations-title">
             <section class="cake-production-needs" aria-labelledby="production-needs-title">
-                <h2 id="production-needs-title">제작 필요 수량 <span>2호</span></h2>
+                <!-- 합계: 처음에는 서버가 채우고, 수량을 다시 받으면 cake-production.js의 renderTotals가 바꾼다 -->
+                <div class="cake-production-total-heading">
+                    <h2 id="production-needs-title">제작 필요 수량</h2>
+                    <p class="cake-production-totals">
+                        <span class="is-main">총 <b data-total="required" th:text="${#aggregates.sum(productionNeeds.![requiredQuantity])}">0</b>개</span>
+                        <span>1호 <b data-total="required-one" th:text="${#aggregates.sum(productionNeeds.?[cakeSize == 1].![requiredQuantity])}">0</b>개</span>
+                        <span>2호 <b data-total="required-two" th:text="${#aggregates.sum(productionNeeds.?[cakeSize == 2].![requiredQuantity])}">0</b>개</span>
+                    </p>
+                </div>
                 <p class="cake-production-needs-warning" data-production-needs-warning hidden>수량을 갱신하지 못했습니다. 현재 표시가 최신이 아닐 수 있습니다.</p>
+                <div class="cake-production-needs-two">
+                <h3>2호</h3>
+                <div>
                 <ul class="cake-production-needs-list" data-production-needs aria-live="polite">
                     <li class="cake-production-need" th:each="need : ${productionNeeds.?[cakeSize == 2]}"
-                        th:classappend="${need.requiredQuantity > 0} ? 'is-needed'"
+                        th:classappend="|${need.requiredQuantity > 0 ? 'is-needed' : ''} ${need.requiredQuantity >= 10 ? 'is-two-digit' : ''}|"
                         data-production-need
-                        th:attr="data-cake-id=${need.cakeId},data-cake-size=${need.cakeSize},data-stock-quantity=${need.stockQuantity}">
+                        th:attr="data-flavor=${need.cakeFlavor},data-cake-id=${need.cakeId},data-cake-size=${need.cakeSize},data-stock-quantity=${need.stockQuantity}">
                         <span th:text="${need.cakeFlavor}">가나슈</span>
                         <span class="cake-production-need-quantity" th:text="${need.requiredQuantity}">0</span>
                     </li>
                 </ul>
+                <!-- 2호에서 더 만들 것이 없는 맛 -->
+                <p class="cake-production-needs-done" data-production-needs-done
+                   th:with="doneFlavors=${productionNeeds.?[cakeSize == 2 and requiredQuantity == 0].![cakeFlavor]}"
+                   th:hidden="${#lists.isEmpty(doneFlavors)}"
+                   th:text="|더 안 만들어도 돼요: ${#strings.listJoin(doneFlavors, ', ')}|"></p>
+                </div>
+                </div>
                 <div class="cake-production-needs-one" data-production-needs-one-group
-                     th:hidden="${#lists.isEmpty(productionNeeds.?[cakeSize == 1 and todayReserved])}">
+                     th:hidden="${#lists.isEmpty(productionNeeds.?[cakeSize == 1 and todayReserved and requiredQuantity > 0])}">
                     <h3>1호</h3>
                 <ul class="cake-production-needs-list" data-production-needs-one aria-live="polite">
                     <li class="cake-production-need" th:each="need : ${productionNeeds.?[cakeSize == 1 and todayReserved]}"
-                        th:classappend="${need.requiredQuantity > 0} ? 'is-needed'"
+                        th:classappend="|${need.requiredQuantity > 0 ? 'is-needed' : ''} ${need.requiredQuantity >= 10 ? 'is-two-digit' : ''}|"
                         data-production-need
-                        th:attr="data-cake-id=${need.cakeId},data-cake-size=${need.cakeSize},data-stock-quantity=${need.stockQuantity}">
+                        th:attr="data-flavor=${need.cakeFlavor},data-cake-id=${need.cakeId},data-cake-size=${need.cakeSize},data-stock-quantity=${need.stockQuantity}">
                         <span th:text="${need.cakeFlavor}">가나슈</span>
                         <span class="cake-production-need-quantity" th:text="${need.requiredQuantity}">0</span>
                     </li>
@@ -92,10 +106,22 @@
                 </div>
             </section>
             <section class="cake-production-reservation-panel" aria-labelledby="production-reservations-title">
-            <div class="cake-production-reservations-heading">
+            <div class="cake-production-reservations-heading cake-production-total-heading"
+                 th:with="total=${#aggregates.sum(productionNeeds.![totalReservationQuantity])},
+                          waiting=${#aggregates.sum(productionNeeds.![reservationQuantity])}">
                 <h2 id="production-reservations-title">오늘 예약</h2>
+                <p class="cake-production-totals">
+                    <span class="is-main">미픽업 <b data-total="not-picked-up" th:text="${waiting}">0</b>건</span>
+                    <span>픽업 <b data-total="picked-up" th:text="${total - waiting}">0</b>건</span>
+                    <span>총 <b data-total="reserved" th:text="${total}">0</b>건</span>
+                </p>
+                <!-- 목록만 골라 본다. 건수와 제작 호수 선택은 바뀌지 않는다. -->
+                <span class="cake-production-view-toggle" role="group" aria-label="오늘 예약 목록 보기 선택">
+                    <button type="button" class="cake-production-view-option" data-reservation-view="all" aria-pressed="true">전체</button>
+                    <button type="button" class="cake-production-view-option" data-reservation-view="1" aria-pressed="false">1호</button>
+                </span>
             </div>
-            <div class="cake-production-reservation-scroll" tabindex="0" role="region" aria-label="오늘 예약 목록">
+            <div class="cake-production-reservation-scroll" data-reservation-list tabindex="0" role="region" aria-label="오늘 예약 목록">
             <table class="cake-production-reservation-table" th:fragment="reservationTable" data-production-reservation-table>
                 <thead>
                 <tr><th scope="col">연번</th><th scope="col">시간</th><th scope="col">맛</th><th scope="col" class="cake-production-size-column"><span class="cake-production-sr-only">호수</span></th><th scope="col">상태</th></tr>
@@ -104,10 +130,11 @@
                 <tr th:each="r, stat : ${reservations}" data-production-reservation
                     th:classappend="${r.status == 'PICKED_UP' ? 'is-picked-up' : (r.status == 'RESERVED' ? 'is-production-needed' : '')}"
                     th:attr="data-reservation-id=${r.id},data-cake-id=${r.cakeId},data-cake-size=${r.cakeSize},
-                             data-status=${r.status},data-pickup-time=${r.resTime}">
+                             data-status=${r.status},data-pickup-time=${r.resTime},data-flavor=${r.cakeFlavor}">
                     <td th:text="${stat.count}">1</td>
-                    <td th:text="${r.resTime.minute == 0 ? #temporals.format(r.resTime, 'HH시') : #temporals.format(r.resTime, 'HH시 mm분')}">13시</td>
-                    <td th:text="${r.cakeFlavor}">가나슈</td>
+                    <!-- 평소에는 "13시 30분", 픽업 30분 전부터 아직 제작 필요면 "13:30"을 크게 보여 준다 (CSS로 전환) -->
+                    <td><span class="cake-production-time" th:text="${r.resTime.minute == 0 ? #temporals.format(r.resTime, 'HH시') : #temporals.format(r.resTime, 'HH시 mm분')}">13시</span><span class="cake-production-time-due" th:text="${#temporals.format(r.resTime, 'HH:mm')}">13:00</span></td>
+                    <td><span class="cake-production-reservation-flavor" th:text="${r.cakeFlavor}">가나슈</span></td>
                     <td class="cake-production-size-column"><span class="cake-production-size-badge" th:if="${r.cakeSize == 1}">1호</span></td>
                     <td class="cake-production-reservation-status"
                         th:text="${r.status == 'PICKED_UP' ? '픽업 완료' : (r.status == 'RESERVED' ? '제작 필요' : '-')}">제작 필요</td>
@@ -117,6 +144,7 @@
                 </tr>
                 </tbody>
             </table>
+            <p class="cake-production-view-empty" data-reservation-view-empty hidden>오늘 1호 예약이 없습니다.</p>
             </div>
             </section>
 

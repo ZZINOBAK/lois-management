@@ -21,7 +21,7 @@
 
             <div class="login-row">
                 <label for="username">아이디</label>
-                <input type="text" id="username" name="username" value="admin" autocomplete="username" required />
+                <input type="text" id="username" name="username" th:value="${@environment.acceptsProfiles('demo') ? 'demo' : 'admin'}" autocomplete="username" required />
             </div>
 
             <div class="login-row">

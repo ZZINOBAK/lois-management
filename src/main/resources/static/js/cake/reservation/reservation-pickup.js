@@ -37,6 +37,55 @@
             dialog.addEventListener('close', onClose);
         });
     }
+    function fillPickupDialog(dialog, info) {
+        const { summary, size, contact, note, paid } = info.dataset;
+        const isPaid = paid === 'true';
+        const memo = (note || '').trim();
+        const paidLabel = dialog.querySelector('[data-pickup-dialog-paid]');
+        const sizeLabel = dialog.querySelector('[data-pickup-dialog-size]');
+        dialog.querySelector('[data-pickup-dialog-title]').textContent = summary;
+        sizeLabel.textContent = size;
+        sizeLabel.classList.toggle('size-one', size === '1호');
+        dialog.querySelector('[data-pickup-dialog-contact]').textContent = contact || '';
+        dialog.querySelector('[data-pickup-dialog-note]').textContent = memo;
+        dialog.querySelector('[data-pickup-dialog-memo]').hidden = !memo;
+        paidLabel.textContent = isPaid ? '결 O' : '결 X';
+        paidLabel.classList.toggle('is-unpaid', !isPaid);
+    }
+    // 결제 여부를 보여 주고 픽업 완료를 누르면 true, 그냥 닫으면 false.
+    function confirmPickup(dialog, info) {
+        const buttons = [...dialog.querySelectorAll('button')];
+        fillPickupDialog(dialog, info);
+        buttons.forEach(button => { button.disabled = false; });
+        dialog.showModal();
+        return new Promise(resolve => {
+            function finish(confirmed) {
+                dialog.removeEventListener('click', onClick);
+                dialog.removeEventListener('cancel', onCancel);
+                dialog.removeEventListener('close', onClose);
+                if (confirmed) buttons.forEach(button => { button.disabled = true; });
+                resolve(confirmed);
+            }
+            function onClick(event) {
+                if (event.target.closest('[data-pickup-confirm]')) finish(true);
+                else if (event.target.closest('[data-pickup-dismiss]')) finish(false);
+            }
+            function onCancel(event) { event.preventDefault(); finish(false); }
+            // close 알림은 늦게 도착할 수 있어, 그사이 다시 열린 창은 닫지 않는다.
+            function onClose() { if (!dialog.open) finish(false); }
+            dialog.addEventListener('click', onClick);
+            dialog.addEventListener('cancel', onCancel);
+            dialog.addEventListener('close', onClose);
+        });
+    }
+    // 결제 확인 창을 마지막으로 열어 본 예약 한 건에만 "방금 확인"을 표시한다. 새로고침하면 사라진다.
+    let lastCheckedId = null;
+    function updateLastCheckedRow() {
+        for (const row of document.querySelectorAll('[data-reservation-row]')) {
+            const label = row.querySelector('[data-last-checked]');
+            if (label) label.hidden = row.dataset.status !== 'RESERVED' || row.dataset.reservationId !== lastCheckedId;
+        }
+    }
     // 픽업 30분 전부터 아직 제작 필요인 오늘 예약 행을 강조한다. (제작 완료·픽업 완료는 제외)
     const DUE_SOON_MS = 30 * 60 * 1000;
     function localDate(date) {
@@ -74,12 +123,14 @@
                         row.dataset.status === 'RESERVED' && readyIds.has(row.dataset.reservationId));
                     const label = row.querySelector('[data-pickup-label]');
                     if (label) label.textContent = row.dataset.status === 'PICKED_UP' ? '픽업 완료' :
-                        row.dataset.status === 'RESERVED' ? (readyIds.has(row.dataset.reservationId) ? '제작 완료' : '제작 필요') : '-';
+                        row.dataset.status === 'RESERVED' ? (readyIds.has(row.dataset.reservationId) ? '제작 완료' : '제작 필요') :
+                        row.dataset.status === 'WAITING' ? '대기' : '-';
                 }
             }
         }
         // 목록 교체·행 교체·제작 상태 갱신 뒤 강조 여부를 다시 계산한다.
         updateDueSoonRows();
+        updateLastCheckedRow();
     });
     document.addEventListener('click', async event => {
         const button = event.target.closest('[data-reservation-pickup]');
@@ -89,7 +140,6 @@
         if (pendingIds.has(id)) return;
         const cancel = row.dataset.status === 'PICKED_UP';
         if (cancel && cancelDialogBusy) return;
-        if (!cancel && !window.confirm('픽업을 완료할까요?')) return;
         pendingIds.add(id);
         button.disabled = true;
         let sent = false;
@@ -102,8 +152,13 @@
                 dialog = document.querySelector('[data-pickup-cancel-dialog]');
                 cancelReason = await selectCancelReason(dialog);
                 if (!cancelReason) return;
-                dialog.addEventListener('cancel', preventDismiss);
+            } else {
+                dialog = document.querySelector('[data-pickup-dialog]');
+                lastCheckedId = id;
+                updateLastCheckedRow();
+                if (!await confirmPickup(dialog, row.querySelector('[data-pickup-info]'))) return;
             }
+            dialog.addEventListener('cancel', preventDismiss);
             const token = await ensureToken();
             sent = true;
             const response = await fetch(cancel ? button.dataset.cancelUrl : button.dataset.pickupUrl, {
@@ -125,9 +180,16 @@
             currentRow.querySelector('[data-reservation-summary]').classList.toggle('picked', !cancel);
             currentButton.classList.toggle('picked-btn', !cancel);
             currentButton.classList.toggle('production-ready-btn', false);
-            currentButton.querySelector('[data-pickup-label]').textContent = cancel ? '제작 필요' : '픽업 완료';
+            const label = currentRow.querySelector('[data-pickup-label]');
+            if (label) label.textContent = cancel ? '제작 필요' : '픽업 완료';
+            const action = currentRow.querySelector('[data-pickup-action]');
+            if (action) action.textContent = cancel ? '결제 확인' : '취소';
+            const paid = currentRow.querySelector('[data-detail-paid]');
+            if (paid) paid.hidden = cancel;
             const time = currentRow.querySelector('[data-pickup-time]');
             if (time) time.hidden = true;
+            if (!cancel) lastCheckedId = null;
+            updateLastCheckedRow();
             updateDueSoonRows();
             const already = response.headers.get(cancel ? 'Pickup-Cancel-Result' : 'Pickup-Result') === 'already-completed';
             notify(already ? '이미 처리된 요청입니다.' : cancel ? '픽업을 취소했습니다.' : '픽업을 완료했습니다.', true);
@@ -136,11 +198,9 @@
         } catch (error) {
             notify(sent ? '처리 결과를 확인할 수 없습니다. 새로고침하여 상태를 확인해 주세요.' : '인증을 준비하지 못했습니다. 로그인 상태를 확인해 주세요.');
         } finally {
-            if (cancel) {
-                if (dialog?.open) dialog.close();
-                dialog?.removeEventListener('cancel', preventDismiss);
-                cancelDialogBusy = false;
-            }
+            if (dialog?.open) dialog.close();
+            dialog?.removeEventListener('cancel', preventDismiss);
+            if (cancel) cancelDialogBusy = false;
             pendingIds.delete(id);
             button.disabled = false;
         }

@@ -4,7 +4,7 @@ import com.lois.management.domain.reservation.Reservation;
 import com.lois.management.domain.reservation.service.ReservationService;
 import com.lois.management.domain.reservation.mapper.ReservationMapper;
 import com.lois.management.domain.reservation.service.limiter.AbstractReservationLimiter;
-import com.lois.management.domain.reservation.service.limiter.LocalLockReservationLimiter;
+import com.lois.management.domain.reservation.service.limiter.impl.LocalLockInMemoryReservationLimiter;
 import com.lois.management.domain.reservation.service.limiter.ReservationLimiter;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -61,8 +61,8 @@ class LocalLockReservationConcurrencyTest {
 
         limiter.clearClosedFlags();
 
-        LocalLockReservationLimiter limiter2 =
-                (LocalLockReservationLimiter) reservationLimiter;
+        LocalLockInMemoryReservationLimiter limiter2 =
+                (LocalLockInMemoryReservationLimiter) reservationLimiter;
 
         limiter2.clearCounters();
     }

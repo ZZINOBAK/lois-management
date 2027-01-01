@@ -1,0 +1,42 @@
+spring:
+  config:
+    activate:
+      on-profile: demo
+
+  datasource:
+    url: ${DEMO_DB_URL}
+    username: lois_demo
+    password: ${DEMO_DB_PASSWORD}
+
+  mvc:
+    hiddenmethod:
+      filter:
+        enabled: true
+
+  thymeleaf:
+    cache: false
+
+  security:
+    oauth2:
+      client:
+        registration:
+         google:
+          client-id: demo-disabled
+          client-secret: demo-disabled
+
+server:
+  port: 8081
+  forward-headers-strategy: framework
+
+jwt:
+  secret: ${DEMO_JWT_SECRET}
+
+solapi:
+  api:
+    key: demo-disabled
+    secret: demo-disabled
+    sender-number: "01000000000"
+    recipient-number: "01000000000"
+
+gemini:
+  api-key: demo-disabled
