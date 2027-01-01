@@ -65,7 +65,6 @@ public class AuthApiController {
 
         // 세션당 1회 발급(재호출 시 같은 토큰 반환)
         String existing = (String) session.getAttribute("LOIS_ACCESS_TOKEN");
-        log.info("로이스액세스 토큰 확인 {}", existing);
         if (existing != null) {
             if (jwtTokenProvider.isValid(existing)) {
                 return ResponseEntity.ok(Map.of("accessToken", existing));
